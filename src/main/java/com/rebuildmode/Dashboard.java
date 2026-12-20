@@ -20,6 +20,9 @@ import java.util.ArrayList;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -99,12 +102,23 @@ final class Dashboard
 	private final JButton older = button("Older", () -> showHistoryPage(historyPage + 1));
 	private final JLabel historyCount = new JLabel();
 
+	interface PriceLookup
+	{
+		void read(Set<Integer> ids, Consumer<Map<Integer, Long>> callback);
+	}
+
 	Dashboard(ConfigManager configs)
 	{
 		this(configs, ignored -> {}, ignored -> {});
 	}
 
 	Dashboard(ConfigManager configs, Consumer<View> scan, Consumer<View> scanDiaries)
+	{
+		this(configs, scan, scanDiaries, (ids, callback) -> callback.accept(Map.of()));
+	}
+
+	Dashboard(ConfigManager configs, Consumer<View> scan, Consumer<View> scanDiaries,
+		PriceLookup lookup)
 	{
 		this.configs = configs;
 		root.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
@@ -183,7 +197,7 @@ final class Dashboard
 		tabs.addTab("Loot", review);
 		JPanel finances = row();
 		finances.add(button("Add income", () -> adjust(true)));
-		finances.add(button("Recover Moons", this::recoverMoons));
+		finances.add(button("Recover Moons", () -> recoverMoons(lookup)));
 		finances.add(button("Log expense", () -> adjust(false)));
 		finances.add(button("Save GP", () -> transfer(false)));
 		finances.add(withdraw);
@@ -871,33 +885,67 @@ final class Dashboard
 		}
 	}
 
-	private void recoverMoons()
+	private void recoverMoons(PriceLookup lookup)
 	{
 		View v = view;
 		Map<Rebuild.Event, List<Rebuild.Event>> missed = LunarRewards.missed(v.history, v.pending);
 		if (missed.isEmpty())
 		{
-			alert("No fully uncredited Lunar Chests with a recorded grind value were found in this run.");
+			alert("No fully uncredited Lunar Chests were found in this run.");
 			return;
 		}
-		List<Rebuild.Event> rolls = new ArrayList<>(missed.keySet());
-		String[] labels = rolls.stream().map(roll -> date(roll) + String.format("    %,d GP    ", roll.amount)
+		Set<Integer> ids = new HashSet<>();
+		missed.forEach((roll, drops) ->
+		{
+			if (roll.kind == LOOT)
+			{
+				drops.forEach(drop -> ids.add(drop.id));
+			}
+		});
+		lookup.read(ids, prices ->
+		{
+			if (view != null && view.run == v.run && view.player.equals(v.player))
+			{
+				showMoons(v, missed, prices);
+			}
+		});
+	}
+
+	private void showMoons(View v, Map<Rebuild.Event, List<Rebuild.Event>> missed, Map<Integer, Long> prices)
+	{
+		Map<Rebuild.Event, Long> values = new LinkedHashMap<>();
+		missed.forEach((roll, drops) ->
+		{
+			long value = LunarRewards.value(roll, drops, prices);
+			if (value > 0)
+			{
+				values.put(roll, value);
+			}
+		});
+		if (values.isEmpty())
+		{
+			alert("No prices available for these chests. Try again later.");
+			return;
+		}
+		List<Rebuild.Event> rolls = new ArrayList<>(values.keySet());
+		String[] labels = rolls.stream().map(roll -> date(roll) + (roll.kind == LOOT ? "    Est. " : "    ")
+			+ String.format("%,d GP    ", values.get(roll))
 			+ (missed.get(roll).size() == 1 ? v.name(missed.get(roll).get(0).id) : missed.get(roll).size() + " stacks"))
 			.toArray(String[]::new);
 		JList<String> list = new JList<>(labels);
 		list.setVisibleRowCount(Math.min(8, rolls.size()));
 		JLabel total = new JLabel("0 GP");
 		list.addListSelectionListener(e -> total.setText(String.format("%,d GP",
-			Arrays.stream(list.getSelectedIndices()).mapToLong(i -> rolls.get(i).amount).sum())));
+			Arrays.stream(list.getSelectedIndices()).mapToLong(i -> values.get(rolls.get(i))).sum())));
 		if (confirm("Recover Moons", new Object[]{"Select only chests you kept in full and haven't credited manually.",
-			"This adds the recorded grind value to your wallet once.", new JScrollPane(list), total}))
+			"Estimates use current prices and exclude unpriced items.", new JScrollPane(list), total}))
 		{
 			int[] selected = list.getSelectedIndices();
 			v.edit.accept(s ->
 			{
 				for (int i : selected)
 				{
-					LunarRewards.recover(s, rolls.get(i), missed.get(rolls.get(i)));
+					LunarRewards.recover(s, rolls.get(i), missed.get(rolls.get(i)), prices);
 				}
 			});
 		}

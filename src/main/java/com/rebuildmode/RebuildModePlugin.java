@@ -32,6 +32,7 @@ import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.ScriptPreFired;
+import net.runelite.api.events.WidgetClosed;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
@@ -176,6 +177,19 @@ public class RebuildModePlugin extends Plugin
 	}
 
 	@Subscribe
+	public void onWidgetClosed(WidgetClosed event)
+	{
+		Session session = active;
+		if (event.getGroupId() == InterfaceID.PMOON_REWARD && session != null && session.loot != null)
+		{
+			if (config.autoPickups() || (session.state != null && session.state.dropOnly()))
+			{
+				session.loot.possessions.lunar.screenClosed();
+			}
+		}
+	}
+
+	@Subscribe
 	public void onGameTick(GameTick event)
 	{
 		Session session = active;
@@ -189,6 +203,11 @@ public class RebuildModePlugin extends Plugin
 			return;
 		}
 		session.checkGauntlet();
+		Possessions held = session.loot.possessions;
+		if (held.lunar.settleClosed(session.state, held.profit, client.getTickCount()))
+		{
+			session.publish(true);
+		}
 		if (session.state.wallet())
 		{
 			boolean fee = session.loot.possessions.profit.reclaim(session.state, session.loot.fees.poll(client.getTickCount()));
@@ -555,7 +574,16 @@ public class RebuildModePlugin extends Plugin
 		boolean dirty;
 		final ProgressOverlay overlay = new ProgressOverlay(RebuildModePlugin.this, config);
 		final SnapshotReader snapshots = new SnapshotReader(client, items);
-		final Dashboard dashboard = new Dashboard(configs, v -> scanRewards(v, false), v -> scanRewards(v, true));
+		final Dashboard dashboard = new Dashboard(configs, v -> scanRewards(v, false), v -> scanRewards(v, true),
+			(ids, callback) -> clientThread.invokeLater(() ->
+			{
+				if (ready())
+				{
+					Map<Integer, Long> prices = new HashMap<>();
+					ids.forEach(id -> prices.put(id, items.getItemPrice(id)));
+					SwingUtilities.invokeLater(() -> callback.accept(prices));
+				}
+			}));
 		final RebuildPanel panel = new RebuildPanel(dashboard::open,
 			() -> configs.setConfiguration(RebuildModeConfig.GROUP, "overlay", !config.overlay()));
 		final Map<Integer, AsyncBufferedImage> images = new HashMap<>();

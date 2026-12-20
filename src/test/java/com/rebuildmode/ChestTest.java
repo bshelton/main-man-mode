@@ -170,6 +170,67 @@ public class ChestTest
 	}
 
 	@Test
+	public void bankAllCloseWithoutContainerUpdatePaysOnceOutsideGrind() throws Exception
+	{
+		chest(2, Chest.MOONS, COINS, BLOOD_MOON_HELM);
+		Possessions held = loot.possessions;
+		LunarRewards lunar = held.lunar;
+		lunar.screenClosed();
+		assertFalse(lunar.settleClosed(state, held.profit, 3));
+		lunar.click(PmoonReward.BANK_ALL_GRAPHIC_1, "Bank all", -1, 35);
+		lunar.screenClosed();
+		assertFalse(lunar.settleClosed(state, held.profit, 35));
+		lunar.click(0, "Walk here", -1, 35);
+		assertTrue(lunar.settleClosed(state, held.profit, 36));
+		assertFalse(lunar.settleClosed(state, held.profit, 37));
+		lunar.changed(state, held.profit, 37, id -> 0);
+		assertEquals(101, held.profit.snapshot().net());
+		assertEquals(101, reload().balance);
+		assertTrue(state.pending.isEmpty());
+	}
+
+	@Test
+	public void closeCannotOverrideFailureCancellationOrPartialTransfer()
+	{
+		chest(2, Chest.MOONS, COINS, BLOOD_MOON_HELM);
+		Possessions held = loot.possessions;
+		LunarRewards lunar = held.lunar;
+		lunar.click(PmoonReward.BANK_ALL, "Bank all", -1, 3);
+		lunar.click(PmoonReward.NO, "No", -1, 4);
+		lunar.screenClosed();
+		assertFalse(lunar.settleClosed(state, held.profit, 5));
+		lunar.click(PmoonReward.BANK_ALL, "Bank all", -1, 6);
+		lunar.screenClosed();
+		assertFalse(lunar.settleClosed(state, held.profit, 15));
+		lunar.click(PmoonReward.BANK_ALL, "Bank all", -1, 16);
+		lunar.changed(state, held.profit, 17, id -> 1);
+		lunar.screenClosed();
+		assertFalse(lunar.settleClosed(state, held.profit, 18));
+		lunar.click(PmoonReward.BANK_ALL, "Bank all", -1, 19);
+		lunar.screenClosed();
+		lunar.changed(state, held.profit, 20, id -> id == COINS ? 0 : 1);
+		assertFalse(lunar.settleClosed(state, held.profit, 21));
+		assertEquals(1, state.balance);
+		assertTrue(LunarRewards.missed(state.historySnapshot(), state.pendingSnapshot()).isEmpty());
+	}
+
+	@Test
+	public void untrackedChestRecoveryUsesQuantitiesAndNeverPaysTwice() throws Exception
+	{
+		loot.receive(state, 2, 1200, Chest.MOONS.event, List.of(
+			new LootSession.Stack(COINS, COINS, 50, 1, false),
+			new LootSession.Stack(BLOOD_MOON_HELM, BLOOD_MOON_HELM, 2, 100, true)), RewardSource.DIRECT, true);
+		Rebuild copy = reload();
+		Map<Rebuild.Event, List<Rebuild.Event>> missed = LunarRewards.missed(copy.historySnapshot(), copy.pendingSnapshot());
+		assertEquals(1, missed.size());
+		Map<Integer, Long> prices = Map.of(BLOOD_MOON_HELM, 200L);
+		missed.forEach((roll, drops) -> LunarRewards.recover(copy, roll, drops, prices));
+		missed.forEach((roll, drops) -> LunarRewards.recover(copy, roll, drops, prices));
+		assertEquals(450, copy.balance);
+		assertTrue(copy.pending.isEmpty());
+	}
+
+	@Test
 	public void lunarInventoryAndChestChangesCanArriveInEitherOrder()
 	{
 		inventory(1, Map.of(), false);
@@ -197,8 +258,8 @@ public class ChestTest
 		Rebuild copy = reload();
 		Map<Rebuild.Event, List<Rebuild.Event>> missed = LunarRewards.missed(copy.historySnapshot(), copy.pendingSnapshot());
 		assertEquals(1, missed.size());
-		missed.forEach((roll, drops) -> LunarRewards.recover(copy, roll, drops));
-		missed.forEach((roll, drops) -> LunarRewards.recover(copy, roll, drops));
+		missed.forEach((roll, drops) -> LunarRewards.recover(copy, roll, drops, Map.of()));
+		missed.forEach((roll, drops) -> LunarRewards.recover(copy, roll, drops, Map.of()));
 		assertEquals(201, copy.balance);
 		assertTrue(LunarRewards.missed(copy.historySnapshot(), copy.pendingSnapshot()).isEmpty());
 		assertEquals(1, copy.pending.size());

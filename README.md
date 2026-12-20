@@ -26,9 +26,9 @@ In **Goals**, choose **Barrows** or **Moons of Peril**. The picker selects the p
 
 With RuneLite’s **Loot Tracker** enabled, each matching reward screen counts once. The first chest containing a selected piece completes the grind. The completed card shows one matching piece, and **Loot** lists the entire chest. The overlay shows chests and chests per hour. With Auto-confirm pickups enabled or in Drop only, a personal Barrows or Moons set piece unlocks even if the backpack update is missed. A reward roll alone grants no GP.
 
-With **Auto-confirm pickups** enabled, the wallet credits direct inventory gains matched within one tick of the reward screen. At Moons you can also read the rewards before collecting. The plugin matches Take or Bank actions to items removed from the Lunar Chest within eight ticks of the action.
+With **Auto-confirm pickups** enabled, the wallet credits direct inventory gains matched within one tick of the reward screen. At Moons you can also read the rewards before collecting. The plugin matches Take or Bank actions to items removed from the Lunar Chest within eight ticks of the action. If Bank All closes the reward screen without a container update during that window, the wallet credits the outstanding stacks.
 
-For earlier missed Moons rewards, open **Finances → Recover Moons**. Select only chests you kept in full and haven't already credited manually. This adds the original grind values as wallet adjustments. Only fully uncredited chests with a complete recorded value in the current run are eligible.
+For earlier missed Moons rewards, open **Finances → Recover Moons**. Select only chests you kept in full and haven't already credited manually. Only fully uncredited chests from this run appear. Recovery uses the original grind value when available. Estimates use current prices for priced items only. Confirming adds a wallet adjustment and closes the selected entries.
 
 Use the same plugin version on synced devices. Older builds cannot read runs containing chest goals.
 
