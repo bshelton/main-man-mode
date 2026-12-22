@@ -1,6 +1,7 @@
 package com.rebuildmode;
 
 import java.util.List;
+import java.util.Map;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.gameval.ItemID;
@@ -9,6 +10,31 @@ import net.runelite.client.game.ItemStats;
 
 final class Gear
 {
+	// RuneLite 1.13.10 omits these pairs from ItemManager's worn-item mapping.
+	// Restrict aliases to equip transitions so recolours stay independent.
+	private static final Map<Integer, Integer> WORN = Map.of(
+		ItemID.GRACEFUL_HOOD_FREMENNIK_WORN, ItemID.GRACEFUL_HOOD_FREMENNIK,
+		ItemID.GRACEFUL_CAPE_FREMENNIK_WORN, ItemID.GRACEFUL_CAPE_FREMENNIK,
+		ItemID.GRACEFUL_TOP_FREMENNIK_WORN, ItemID.GRACEFUL_TOP_FREMENNIK,
+		ItemID.GRACEFUL_LEGS_FREMENNIK_WORN, ItemID.GRACEFUL_LEGS_FREMENNIK,
+		ItemID.GRACEFUL_GLOVES_FREMENNIK_WORN, ItemID.GRACEFUL_GLOVES_FREMENNIK,
+		ItemID.GRACEFUL_BOOTS_FREMENNIK_WORN, ItemID.GRACEFUL_BOOTS_FREMENNIK);
+
+	static int inventoryId(int id)
+	{
+		return WORN.getOrDefault(id, id);
+	}
+
+	static boolean hasWornForm(int id)
+	{
+		return WORN.containsValue(id);
+	}
+
+	static int canonicalize(ItemManager items, int raw)
+	{
+		return inventoryId(items.canonicalize(raw));
+	}
+
 	static final List<Integer> STARTING_CATALOG = List.of(
 		ItemID.RUNE_FULL_HELM, ItemID.RUNE_PLATEBODY, ItemID.RUNE_PLATELEGS, ItemID.RUNE_KITESHIELD,
 		ItemID.RUNE_SCIMITAR, ItemID.DRAGON_SCIMITAR, ItemID.ABYSSAL_WHIP, ItemID.DRAGON_BOOTS,

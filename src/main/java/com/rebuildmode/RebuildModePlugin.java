@@ -348,7 +348,7 @@ public class RebuildModePlugin extends Plugin
 		{
 			return -1;
 		}
-		return items.canonicalize(raw);
+		return Gear.canonicalize(items, raw);
 	}
 
 	@Subscribe
@@ -447,7 +447,7 @@ public class RebuildModePlugin extends Plugin
 			if (session.ready() && session.state.run > 0)
 			{
 				int raw = event.getId();
-				session.loot.possessions.take(raw, items.canonicalize(raw), client.getTickCount(), config.autoPickups(),
+				session.loot.possessions.take(raw, Gear.canonicalize(items, raw), client.getTickCount(), config.autoPickups(),
 					session.containers.sackCount(raw));
 			}
 			return;
@@ -478,7 +478,7 @@ public class RebuildModePlugin extends Plugin
 		{
 			return;
 		}
-		int id = items.canonicalize(raw);
+		int id = Gear.canonicalize(items, raw);
 		boolean gear = Gear.matches(items, id);
 		if (!restriction.blocks(session.state, type, id, gear))
 		{
@@ -537,7 +537,7 @@ public class RebuildModePlugin extends Plugin
 			int raw = stack.getId();
 			if (raw > 0 && stack.getQuantity() > 0 && items.getItemComposition(raw).getPlaceholderTemplateId() == -1)
 			{
-				int id = items.canonicalize(raw);
+				int id = Gear.canonicalize(items, raw);
 				stacks.add(new LootSession.Stack(raw, id, stack.getQuantity(), items.getItemPrice(id),
 					Gear.matches(items, id)));
 			}
@@ -924,7 +924,7 @@ public class RebuildModePlugin extends Plugin
 				{
 					flushTicks();
 				}
-				state.exchange.observe(state, snapshot, raw == 0 ? 0 : items.canonicalize(raw), baseline);
+				state.exchange.observe(state, snapshot, raw == 0 ? 0 : Gear.canonicalize(items, raw), baseline);
 			}
 		}
 
@@ -1016,7 +1016,7 @@ public class RebuildModePlugin extends Plugin
 			List<LootSession.Stack> stacks = new ArrayList<>();
 			loot.possessions.deposits(tick).forEach((raw, quantity) ->
 			{
-				int id = items.canonicalize(raw);
+				int id = Gear.canonicalize(items, raw);
 				stacks.add(new LootSession.Stack(raw, id, quantity, items.getItemPrice(id), Gear.matches(items, id)));
 			});
 			if (!stacks.isEmpty())
@@ -1184,7 +1184,7 @@ public class RebuildModePlugin extends Plugin
 				int raw = Integer.parseInt(query);
 				if (raw > 0 && raw < client.getItemCount())
 				{
-					int id = items.canonicalize(raw);
+					int id = Gear.canonicalize(items, raw);
 					String name = items.getItemComposition(id).getMembersName();
 					if (name != null && !name.equalsIgnoreCase("null"))
 					{
@@ -1194,7 +1194,7 @@ public class RebuildModePlugin extends Plugin
 			}
 			else if (query.length() >= 2)
 			{
-				items.search(query).stream().limit(40).forEach(p -> matches.put(items.canonicalize(p.getId()), p.getName()));
+				items.search(query).stream().limit(40).forEach(p -> matches.put(Gear.canonicalize(items, p.getId()), p.getName()));
 			}
 			Map<Integer, AsyncBufferedImage> sprites = new HashMap<>();
 			for (int id : matches.keySet())

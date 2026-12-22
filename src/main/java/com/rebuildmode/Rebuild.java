@@ -50,6 +50,7 @@ final class Rebuild
 	final EventJournal history = new EventJournal();
 	final DropSources dropSources;
 	final Set<Integer> catalog = new LinkedHashSet<>();
+	private final Set<Integer> trackedForms = new LinkedHashSet<>();
 	final Set<Integer> goals = new LinkedHashSet<>();
 	final Map<Integer, Event> permissions = new HashMap<>();
 	final Map<String, Event> pending = new LinkedHashMap<>();
@@ -84,6 +85,7 @@ final class Rebuild
 
 	private void resetCatalog()
 	{
+		trackedForms.clear();
 		catalog.clear();
 		catalog.addAll(Gear.STARTING_CATALOG);
 	}
@@ -187,7 +189,7 @@ final class Rebuild
 
 	boolean unlocked(int id)
 	{
-		Event last = permissions.get(id);
+		Event last = permissions.get(Gear.inventoryId(id));
 		return last != null && last.kind != Kind.REVOKE;
 	}
 
@@ -263,7 +265,7 @@ final class Rebuild
 				savedLots = null;
 				break;
 		}
-		if ((permissions.get(e.id) == e || e.kind == Kind.GOAL_SETTINGS) && grinds.shouldComplete(this, e.id))
+		if ((permissions.get(Gear.inventoryId(e.id)) == e || e.kind == Kind.GOAL_SETTINGS) && grinds.shouldComplete(this, e.id))
 		{
 			grinds.apply(this, Event.action(Kind.COMPLETE_GOAL, e.id, 0, "", "Unlocked"));
 		}
@@ -309,12 +311,13 @@ final class Rebuild
 			history.append(e);
 			return;
 		}
+		int inventoryId = Gear.inventoryId(e.id);
 		if (e.kind == Kind.QUEST_REWARD || e.kind == Kind.DIARY_REWARD)
 		{
 			require(e.id > 0 && e.amount == 0 && !e.note.isBlank() && !e.reference.isBlank()
-				&& !permissions.containsKey(e.id));
-			catalog.add(e.id);
-			permissions.put(e.id, e);
+				&& !permissions.containsKey(inventoryId));
+			catalog.add(inventoryId);
+			permissions.put(inventoryId, e);
 			history.append(e);
 			return;
 		}
@@ -342,7 +345,7 @@ final class Rebuild
 		if (e.kind != Kind.START && e.kind != Kind.CLEAR && e.kind != Kind.ADJUST_GP && e.kind != Kind.TRACK
 			&& e.kind != Kind.LOOT && e.kind != Kind.PICKUP && e.kind != Kind.PICKUP_VALUE && e.kind != Kind.REMOVE_LOOT && e.kind != Kind.DISMISS)
 		{
-			require(catalog.contains(e.id));
+			require(catalog.contains(inventoryId));
 		}
 		switch (e.kind)
 		{
@@ -367,18 +370,24 @@ final class Rebuild
 				balance = starting ? e.amount : 0;
 				break;
 			case TRACK:
-				require(e.id > 0 && catalog.add(e.id));
+				// Preserve duplicate detection for each historical ID while showing one row.
+				require(e.id > 0 && (Gear.hasWornForm(inventoryId) ? trackedForms.add(e.id) : !catalog.contains(inventoryId)));
+				catalog.add(inventoryId);
 				break;
 			case BANK_IMPORT:
 			case COLLECTION_LOG_IMPORT:
 			case STARTER:
-				require(!permissions.containsKey(e.id));
-				permissions.put(e.id, e);
+				Event first = permissions.get(inventoryId);
+				require(first == null || first.id != e.id);
+				permissions.put(inventoryId, e);
 				break;
 			case MANUAL_UNLOCK:
 			case REVOKE:
-				require(unlocked(e.id) == (e.kind == Kind.REVOKE));
-				permissions.put(e.id, e);
+				// Old journals can contain independent decisions for both forms.
+				// Replay in order without changing any saved event or sync reference.
+				Event prior = permissions.get(inventoryId);
+				require(unlocked(e.id) == (e.kind == Kind.REVOKE) || (prior != null && prior.id != e.id));
+				permissions.put(inventoryId, e);
 				if (e.kind == Kind.REVOKE)
 				{
 					exchange.revoked(e.id);
@@ -428,17 +437,17 @@ final class Rebuild
 					}
 					lots.put(e.reference, new LootLot(candidate, quantity, valued ? 0 : quantity, valued ? e.amount : -1));
 					pending.remove(e.reference);
-					if (catalog.contains(e.id) && !unlocked(e.id) && !quantityOnly.contains(e.reference))
+					if (catalog.contains(inventoryId) && !unlocked(e.id) && !quantityOnly.contains(e.reference))
 					{
-						permissions.put(e.id, e);
+						permissions.put(inventoryId, e);
 					}
 				}
 				else if (e.kind == Kind.CONFIRM_DROP)
 				{
 					// Original M1 confirmations granted permission and closed sibling reviews.
 					// Never infer historical eligible quantities from those records.
-					require(candidate.kind == Kind.PENDING && catalog.contains(e.id));
-					permissions.put(e.id, e);
+					require(candidate.kind == Kind.PENDING && catalog.contains(inventoryId));
+					permissions.put(inventoryId, e);
 					pending.values().removeIf(p -> p.id == e.id && p.kind == Kind.PENDING);
 				}
 				else

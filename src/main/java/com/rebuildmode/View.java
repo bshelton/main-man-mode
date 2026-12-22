@@ -103,7 +103,7 @@ final class View
 
 	boolean unlocked(int id)
 	{
-		Rebuild.Event event = permissions.get(id);
+		Rebuild.Event event = permissions.get(Gear.inventoryId(id));
 		return event != null && event.kind != Rebuild.Kind.REVOKE;
 	}
 }

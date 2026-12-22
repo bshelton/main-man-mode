@@ -138,7 +138,7 @@ final class ContainerTracker
 		{
 			return -1;
 		}
-		int id = items.canonicalize(raw);
+		int id = Gear.canonicalize(items, raw);
 		if (Gear.matches(items, id))
 		{
 			gear.put(raw, id);

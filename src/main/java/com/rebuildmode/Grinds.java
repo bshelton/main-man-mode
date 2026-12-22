@@ -280,7 +280,7 @@ final class Grinds
 				entries.put(e.id, entry);
 				break;
 			case GOAL:
-				require(s.catalog.contains(e.id) && s.goals.add(e.id));
+				require(s.catalog.contains(Gear.inventoryId(e.id)) && s.goals.add(e.id));
 				entries.put(e.id, new Entry(s.history.size(), e.time, s.dropSources.monsters(e.id)));
 				break;
 			case GRIND:
@@ -327,7 +327,7 @@ final class Grinds
 				s.goals.addAll(order);
 				break;
 			case GOAL_SETTINGS:
-				require(s.catalog.contains(e.id) && s.goals.contains(e.id) && e.note.length() <= 80 && e.amount != Long.MIN_VALUE
+				require(s.catalog.contains(Gear.inventoryId(e.id)) && s.goals.contains(e.id) && e.note.length() <= 80 && e.amount != Long.MIN_VALUE
 					&& e.raw >= 0 && (e.raw == 0 || !e.note.isBlank())
 					&& ("manual".equals(e.reference) || "auto".equals(e.reference)));
 				entry.source = e.note;

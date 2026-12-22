@@ -155,7 +155,7 @@ final class SnapshotReader
 		{
 			return;
 		}
-		int id = items.canonicalize(raw);
+		int id = Gear.canonicalize(items, raw);
 		if (id <= 0 || result.containsKey(id) || !Gear.matches(items, id))
 		{
 			return;
