@@ -50,6 +50,7 @@ final class ProfileSync
 		this.profile = profile;
 	}
 
+	/** Reassemble each installation's saved journal from this character's RuneLite configuration. */
 	private Map<String, String> read()
 	{
 		Map<String, String> values = new HashMap<>();
@@ -61,6 +62,7 @@ final class ProfileSync
 		return values;
 	}
 
+	/** Compare local and synced histories and preserve the local copy before adopting a remote branch. */
 	Rebuild load(Filepath dir, Rebuild local) throws IOException
 	{
 		Rebuild selected;
@@ -86,11 +88,10 @@ final class ProfileSync
 		return selected;
 	}
 
-	Rebuild select(Rebuild local, Map<String, String> values)
-	{
-		return select(local, values, null);
-	}
-
+	/**
+	 * Pick the longest compatible history or honor a saved decision. Leave unresolved copies available for
+	 * comparison.
+	 */
 	Rebuild select(Rebuild local, Map<String, String> values, String choice)
 	{
 		List<Rebuild> candidates = new ArrayList<>();
@@ -129,11 +130,13 @@ final class ProfileSync
 		return local;
 	}
 
+	/** Check both the saved copies and the player's decision before overwriting a sync slot. */
 	private boolean unchanged()
 	{
 		return known.equals(read()) && Objects.equals(decision, configs.getConfiguration(GROUP, profile, DECISION));
 	}
 
+	/** Archive competing histories and recheck local and synced data before saving the player's selection. */
 	Rebuild resolve(Filepath dir, int index) throws IOException
 	{
 		Rebuild winner = conflict.choices.get(index);
@@ -172,6 +175,7 @@ final class ProfileSync
 		return winner;
 	}
 
+	/** Return true when the shorter journal is an exact prefix of the longer one. */
 	static boolean compatible(List<Rebuild.Event> left, List<Rebuild.Event> right)
 	{
 		for (int i = 0; i < Math.min(left.size(), right.size()); i++)
@@ -187,8 +191,7 @@ final class ProfileSync
 		return true;
 	}
 
-	// After accepting a remote history, retire a stale slot of our own. Avoid
-	// creating a duplicate slot for a machine that has only read the save.
+	/** Check for a stale slot without creating a duplicate for a machine that only read the save. */
 	private boolean needsRefresh(Filepath dir, String value) throws IOException
 	{
 		if (slot == null && dir.joinSegment("sync-id").exists())
@@ -198,6 +201,10 @@ final class ProfileSync
 		return slot != null && known.containsKey(slot) && !value.equals(known.get(slot));
 	}
 
+	/**
+	 * Update this installation's copy only when sync is healthy and the journal still fits the configured
+	 * limits.
+	 */
 	void publish(Filepath dir, List<Rebuild.Event> history)
 	{
 		if (warning != null || history.isEmpty())
@@ -233,11 +240,13 @@ final class ProfileSync
 		}
 	}
 
+	/** Derive the configuration key for one part of an installation's saved journal. */
 	private static String partKey(String key, int index)
 	{
 		return "historyPart1_" + key.substring(PREFIX.length()) + "_" + index;
 	}
 
+	/** Write changed parts before their descriptor, then remove any surplus parts from the previous save. */
 	private void writeSlot(String value)
 	{
 		String previous = known.getOrDefault(slot, "");
@@ -260,6 +269,7 @@ final class ProfileSync
 		}
 	}
 
+	/** Read or create the persistent ID that keeps this installation's sync slot separate from others. */
 	private static UUID installation(Filepath dir) throws IOException
 	{
 		Filepath file = dir.joinSegment("sync-id");
@@ -278,6 +288,7 @@ final class ProfileSync
 		}
 	}
 
+	/** Compress the journal for configuration storage. Return null if either size limit is exceeded. */
 	static String pack(String profile, List<Rebuild.Event> events) throws IOException
 	{
 		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -291,6 +302,7 @@ final class ProfileSync
 			? null : Base64.getEncoder().encodeToString(bytes.toByteArray());
 	}
 
+	/** Bound the decoded size before replaying the journal for the expected profile. */
 	static Rebuild unpack(String profile, String value) throws IOException
 	{
 		Rebuild.require(value.length() <= SyncParts.LIMIT);

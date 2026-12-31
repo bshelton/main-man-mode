@@ -32,7 +32,7 @@ public class DashboardRefreshTest
 	@Test
 	public void snapshotsReuseUnchangedCollectionsAndPreserveEarlierViews()
 	{
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		state.observe(Rebuild.Event.action(LOOT, id, 2, "test", "Boss"));
 		View first = view();
 		assertSame(first.history, state.historySnapshot());
@@ -55,7 +55,7 @@ public class DashboardRefreshTest
 	public void saveQueueCoalescesOnlyUnclaimedSnapshots()
 	{
 		ProfileStore.PendingSave queue = new ProfileStore.PendingSave();
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		assertTrue(queue.offer(state.historySnapshot()));
 		state.apply(Rebuild.Event.action(ADJUST_GP, 0, 100, "", "Income"));
 		assertFalse(queue.offer(state.historySnapshot()));
@@ -75,7 +75,7 @@ public class DashboardRefreshTest
 	@Test
 	public void noQueueOrPromptsForUnfundedOrUnverifiedFills() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 100);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 100);
 		state.exchange.observe(state, new Exchange.Snapshot(0, EMPTY, 0, 0, 0, 0, 0), 0, true);
 		state.exchange.observe(state, new Exchange.Snapshot(0, BUYING, id, 2, 10, 1, 10), id, false);
 		state.exchange.observe(state, new Exchange.Snapshot(0, BOUGHT, id, 2, 10, 2, 20), id, false);
@@ -83,9 +83,9 @@ public class DashboardRefreshTest
 		assertEquals(100, state.balance);
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Dashboard dashboard = new Dashboard(null);
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(view(), "");
-			JTabbedPane tabs = find(dashboard.content(), JTabbedPane.class).get(0);
+			JTabbedPane tabs = find(dashboard, JTabbedPane.class).get(0);
 			tabs.setSelectedIndex(2);
 			JPanel finance = (JPanel) tabs.getComponentAt(2);
 			assertEquals("Finances", tabs.getTitleAt(2));
@@ -98,7 +98,7 @@ public class DashboardRefreshTest
 	@Test
 	public void walletShowsPickupAndSupplyCostsWithoutSaleRows() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 100);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 100);
 		Rebuild.Event drop = Rebuild.Event.action(LOOT, id, 2, "helm", "Boss");
 		state.observe(drop);
 		state.collect(drop, 2, 100);
@@ -122,7 +122,7 @@ public class DashboardRefreshTest
 	@Test
 	public void walletPreviewShowsChangeWithoutPostingIt() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 500);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 500);
 		SwingUtilities.invokeAndWait(() ->
 		{
 			JTextField amount = new JTextField();
@@ -151,15 +151,15 @@ public class DashboardRefreshTest
 	@Test
 	public void transfersStayOutOfIncomeAndSpendingAndDropOnlyHasNoWallet() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 1000);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 1000);
 		state.moveSavings("Boots", 500, false);
 		state.moveSavings("Boots", 200, true);
 		state.apply(Rebuild.Event.action(ADJUST_GP, 0, 50, "", "Fishing"));
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Dashboard dashboard = new Dashboard(null);
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(view(), "");
-			JTabbedPane tabs = find(dashboard.content(), JTabbedPane.class).get(0);
+			JTabbedPane tabs = find(dashboard, JTabbedPane.class).get(0);
 			tabs.setSelectedIndex(2);
 			JPanel finance = (JPanel) tabs.getComponentAt(2);
 			WalletLedger ledger = find(finance, WalletLedger.class).get(0);
@@ -174,35 +174,41 @@ public class DashboardRefreshTest
 			assertTrue(labels(ledger).contains("No matching entries."));
 			selector.setSelectedItem("Savings");
 			assertEquals(2, find(ledger, JLabel.class).stream().filter(l -> l.getText().contains("Boots")).count());
-			state.start("Drop only", List.of(), 0);
+			TestFixtures.startRun(state, "Drop only", List.of(), 0);
 			dashboard.update(view(), "");
 			assertFalse(tabs.isEnabledAt(2));
 			assertEquals("Loot", tabs.getTitleAt(1));
 			assertFalse(labels(ledger).contains("Boots"));
+			assertEquals("All entries", selector.getSelectedItem());
+			TestFixtures.startRun(state, "PvM rebuild", List.of(), 20);
+			state.apply(Rebuild.Event.action(ADJUST_GP, 0, 10, "", "New run income"));
+			dashboard.update(view(), "");
+			tabs.setSelectedIndex(2);
+			assertTrue(labels(ledger).contains("New run income"));
+			assertFalse(labels(ledger).contains("Fishing"));
 		});
 	}
 
 	@Test
 	public void historyPagesSearchAllRunsAndHiddenViewsCatchUp() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		state.apply(Rebuild.Event.action(ADJUST_GP, 0, 100, "", "Old credit"));
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		for (int i = 0; i < 110; i++)
 		{
 			state.observe(Rebuild.Event.action(LOOT, id, 1, "loot" + i, "Boss " + i));
 		}
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Dashboard dashboard = new Dashboard(null);
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(view(), "");
-			JPanel root = dashboard.content();
-			JTabbedPane tabs = find(root, JTabbedPane.class).get(0);
+			JTabbedPane tabs = find(dashboard, JTabbedPane.class).get(0);
 			JTextArea history = find((JPanel) tabs.getComponentAt(4), JTextArea.class).get(0);
 			assertTrue(history.getText().isEmpty());
 			tabs.setSelectedIndex(4);
 			assertEquals(100, history.getText().lines().count());
-			find(root, JButton.class).stream().filter(b -> "Older".equals(b.getText())).findFirst().get().doClick(0);
+			find(dashboard, JButton.class).stream().filter(b -> "Older".equals(b.getText())).findFirst().get().doClick(0);
 			assertTrue(history.getText().contains("Old credit"));
 			find((JPanel) tabs.getComponentAt(4), JTextField.class).get(0).setText("old credit");
 			assertTrue(history.getText().startsWith("Run 1"));

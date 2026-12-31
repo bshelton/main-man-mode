@@ -16,7 +16,7 @@ public class ProfileSyncTest
 	private static Rebuild start()
 	{
 		Rebuild state = new Rebuild();
-		state.start("PvM rebuild", List.of(Gear.STARTING_CATALOG.get(0)), 123);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(Gear.STARTING_CATALOG.get(0)), 123);
 		return state;
 	}
 
@@ -44,7 +44,7 @@ public class ProfileSyncTest
 		mac.observe(drop);
 		mac.collect(drop, 4, 500);
 		mac.chargeSupplies(125);
-		Rebuild back = sync.select(pc, Map.of("pc", old, "mac", pack(mac)));
+		Rebuild back = TestFixtures.selectSave(sync, pc, Map.of("pc", old, "mac", pack(mac)));
 		assertEquals(1998, back.availableGp());
 		assertEquals(2000, back.lots.get("current").getCreditedGp());
 		try
@@ -63,17 +63,17 @@ public class ProfileSyncTest
 	public void migrateAndSwitchBack() throws IOException
 	{
 		Rebuild first = start();
-		assertSame(first, sync.select(first, Map.of()));
+		assertSame(first, TestFixtures.selectSave(sync, first, Map.of()));
 		String original = pack(first);
-		Rebuild second = sync.select(new Rebuild(), Map.of("a", original));
+		Rebuild second = TestFixtures.selectSave(sync, new Rebuild(), Map.of("a", original));
 		assertEquals(first.permissions.keySet(), second.permissions.keySet());
 		assertEquals(original, pack(second));
 		adjust(second, 200);
 		String updated = pack(second);
-		Rebuild back = sync.select(first, Map.of("a", original, "b", updated));
+		Rebuild back = TestFixtures.selectSave(sync, first, Map.of("a", original, "b", updated));
 		assertEquals(323, back.balance);
 		assertEquals(updated, pack(back));
-		assertSame(back, sync.select(back, Map.of("a", original)));
+		assertSame(back, TestFixtures.selectSave(sync, back, Map.of("a", original)));
 		assertNull(sync.warning);
 	}
 
@@ -84,7 +84,7 @@ public class ProfileSyncTest
 		Rebuild other = ProfileSync.unpack(KEY, pack(local));
 		adjust(local, 1);
 		adjust(other, 2);
-		assertSame(local, sync.select(local, Map.of("b", pack(other))));
+		assertSame(local, TestFixtures.selectSave(sync, local, Map.of("b", pack(other))));
 		assertEquals(ProfileSync.CONFLICT, sync.warning);
 		assertEquals(124, local.balance);
 	}
@@ -98,7 +98,7 @@ public class ProfileSyncTest
 		adjust(b, 2);
 		adjust(b, 3);
 		Rebuild empty = new Rebuild();
-		assertSame(empty, sync.select(empty, Map.of("a", pack(a), "b", pack(b))));
+		assertSame(empty, TestFixtures.selectSave(sync, empty, Map.of("a", pack(a), "b", pack(b))));
 		assertEquals(ProfileSync.CONFLICT, sync.warning);
 	}
 
@@ -111,7 +111,7 @@ public class ProfileSyncTest
 			ProfileSync.pack("rsprofile.other", local.history), "A".repeat(ProfileSync.MAX_VALUE + 1)))
 		{
 			ProfileSync attempt = new ProfileSync(null, KEY);
-			assertSame(local, attempt.select(local, Map.of("a", invalid)));
+			assertSame(local, TestFixtures.selectSave(attempt, local, Map.of("a", invalid)));
 			assertEquals(ProfileSync.INVALID, attempt.warning);
 		}
 	}
@@ -160,13 +160,13 @@ public class ProfileSyncTest
 		String large = pack(pc);
 		assertTrue(SyncParts.count(large) > 1);
 		String restored = SyncParts.read(SyncParts.descriptor(large), index -> SyncParts.part(large, index));
-		Rebuild next = sync.select(mac, Map.of("mac", legacy, "pc", restored));
+		Rebuild next = TestFixtures.selectSave(sync, mac, Map.of("mac", legacy, "pc", restored));
 		assertNull(sync.warning);
 		assertEquals(large, pack(next));
 		assertTrue(next.unlocked(item));
 		assertEquals(124, next.availableGp());
 		adjust(mac, 2);
-		assertSame(mac, sync.select(mac, Map.of("pc", restored)));
+		assertSame(mac, TestFixtures.selectSave(sync, mac, Map.of("pc", restored)));
 		assertEquals(ProfileSync.CONFLICT, sync.warning);
 	}
 

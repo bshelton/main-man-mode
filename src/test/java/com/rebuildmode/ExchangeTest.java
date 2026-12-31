@@ -17,7 +17,7 @@ public class ExchangeTest
 
 	private void start(long gp)
 	{
-		state.start("PvM rebuild", List.of(), gp);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), gp);
 		update(0, EMPTY, 0, 0, true);
 	}
 
@@ -209,7 +209,7 @@ public class ExchangeTest
 		start(8000);
 		legacy(0, BOUGHT, 10, 20000, false);
 		rejects(() -> review(GE_BUY, 20000));
-		state.start("Drop only", List.of(), 30000);
+		TestFixtures.startRun(state, "Drop only", List.of(), 30000);
 		assertTrue(state.exchange.pending.isEmpty());
 		legacy(0, EMPTY, 0, 0, true);
 		legacy(0, BOUGHT, 10, 20000, false);

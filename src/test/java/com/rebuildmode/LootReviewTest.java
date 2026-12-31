@@ -27,10 +27,10 @@ public class LootReviewTest
 	@Test
 	public void onlyPickedValueFundsWallet() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 500);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 500);
 		loot.possessions.update(Possessions.Location.INVENTORY, Map.of(), Map.of(), 1, false, state);
-		loot.receive(state, 2, 1000, "NPC", List.of(new LootSession.Stack(id, id, 2, 1000000, true)));
-		loot.possessions.take(id, 3, true);
+		TestFixtures.receiveNpcLoot(loot, state, 2, 1000, "NPC", List.of(new LootSession.Stack(id, id, 2, 1000000, true)));
+		TestFixtures.take(loot.possessions, id, 3, true);
 		loot.possessions.update(Possessions.Location.INVENTORY, Map.of(id, 1L), Map.of(id, 1L), 4, false, state);
 		View current = view();
 		assertEquals(1000500, current.balance);
@@ -51,10 +51,10 @@ public class LootReviewTest
 	@Test
 	public void uncollectedDropsNeverCreateAReviewQueue() throws Exception
 	{
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		for (int tick = 1; tick <= 229; tick++)
 		{
-			loot.receive(state, tick, tick, "Slayer", List.of(new LootSession.Stack(id, id, 1, 50, true)));
+			TestFixtures.receiveNpcLoot(loot, state, tick, tick, "Slayer", List.of(new LootSession.Stack(id, id, 1, 50, true)));
 		}
 		SwingUtilities.invokeAndWait(() ->
 		{

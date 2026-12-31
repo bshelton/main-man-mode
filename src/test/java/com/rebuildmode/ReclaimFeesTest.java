@@ -22,7 +22,7 @@ public class ReclaimFeesTest
 	@Before
 	public void start()
 	{
-		state.start("PvM rebuild", List.of(), 100000);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 100000);
 	}
 
 	@Test
@@ -83,7 +83,7 @@ public class ReclaimFeesTest
 		assertTrue(profit.reclaim(state, amount));
 		assertEquals(0, state.availableGp());
 		assertEquals(50000, state.shortfall());
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		assertFalse(profit.reclaim(state, amount));
 		assertEquals(0, state.balance);
 	}

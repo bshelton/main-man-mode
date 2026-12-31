@@ -104,11 +104,11 @@ public class DropSourcesTest
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Dashboard dashboard = new Dashboard(null);
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(DashboardTest.fixture(), "");
-			DropSourcesPanel panel = find(dashboard.content(), DropSourcesPanel.class).get(0);
+			DropSourcesPanel panel = find(dashboard, DropSourcesPanel.class).get(0);
 			panel.populate(data);
-			JTabbedPane tabs = find(dashboard.content(), JTabbedPane.class).get(0);
+			JTabbedPane tabs = find(dashboard, JTabbedPane.class).get(0);
 			find(tabs, JButton.class).stream().filter(b -> "Drop sources".equals(b.getText())).findFirst().get().doClick(0);
 			assertSame(panel, tabs.getSelectedComponent());
 			assertEquals(data.items.get(RUNE_FULL_HELM).sources().size(), find(panel, JTable.class).get(0).getRowCount());

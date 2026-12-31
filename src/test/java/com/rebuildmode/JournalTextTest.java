@@ -15,7 +15,7 @@ public class JournalTextTest
 	public JournalTextTest()
 	{
 		Rebuild state = new Rebuild();
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		view = new View("Player", state, new LootSession(), Map.of(helm, "Ahrim's hood"), Map.of(),
 			action -> action.accept(state), query -> {}, (source, query, callback) -> {}, ids -> {});
 	}

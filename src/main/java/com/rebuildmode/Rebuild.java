@@ -1,6 +1,5 @@
 package com.rebuildmode;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -41,6 +40,7 @@ final class Rebuild
 			this.note = note;
 		}
 
+		/** Create a live event with the current time when the raw and canonical item IDs are identical. */
 		static Event action(Kind kind, int id, long amount, String reference, String note)
 		{
 			return new Event(System.currentTimeMillis(), kind, id, id, amount, reference, note);
@@ -83,6 +83,7 @@ final class Rebuild
 		resetCatalog();
 	}
 
+	/** Restore the starting gear list and forget alternate forms tracked during the previous run. */
 	private void resetCatalog()
 	{
 		trackedForms.clear();
@@ -90,11 +91,13 @@ final class Rebuild
 		catalog.addAll(Gear.STARTING_CATALOG);
 	}
 
+	/** Capture a stable journal for Swing and background writers while the live run continues. */
 	List<Event> historySnapshot()
 	{
 		return history.snapshot();
 	}
 
+	/** Share the pending drops in observation order until an event changes the list. */
 	List<Event> pendingSnapshot()
 	{
 		if (savedPending == null)
@@ -104,6 +107,7 @@ final class Rebuild
 		return savedPending;
 	}
 
+	/** Preserve pickup order and remaining quantities for readers of an earlier view. */
 	Map<String, LootLot> lotSnapshot()
 	{
 		if (savedLots == null)
@@ -113,27 +117,31 @@ final class Rebuild
 		return savedLots;
 	}
 
+	/** Return the amount available for spending after outstanding Grand Exchange holds. */
 	long availableGp()
 	{
 		return Math.max(0, balance - exchange.reserved());
 	}
 
+	/** Return how much new income is needed before spending can resume. */
 	long shortfall()
 	{
 		return Math.max(0, exchange.reserved() - balance);
 	}
 
-	// Reuse the signed cost event so earlier clients can replay the same wallet.
+	/** Identify a death fee stored as a supply cost for compatibility with earlier journals. */
 	static boolean reclaim(Event e)
 	{
 		return e.kind == Kind.SUPPLY_COST && "reclaim".equals(e.reference);
 	}
 
+	/** Post a death fee as a debit even when it leaves the run with a shortfall. */
 	void chargeReclaim(long cost)
 	{
 		apply(Event.action(Kind.SUPPLY_COST, 0, Math.negateExact(cost), "reclaim", "Death reclaim fee"));
 	}
 
+	/** Deduct observed supply costs only when the active rule uses a wallet. */
 	void chargeSupplies(long cost)
 	{
 		if (wallet() && cost > 0)
@@ -142,16 +150,19 @@ final class Rebuild
 		}
 	}
 
+	/** Check whether the active run uses the PvM wallet rules. */
 	boolean wallet()
 	{
 		return run > 0 && "PvM rebuild".equals(rule);
 	}
 
+	/** Check whether obtaining an item is the active run's unlock rule. */
 	boolean dropOnly()
 	{
 		return run > 0 && "Drop only".equals(rule);
 	}
 
+	/** Track and unlock an inventory gain once in Drop only mode. */
 	void acquired(int id)
 	{
 		if (dropOnly() && id > 0 && !unlocked(id))
@@ -164,13 +175,13 @@ final class Rebuild
 		}
 	}
 
-	// A transfer is a signed adjustment to spendable GP. Keep the existing
-	// journal format so older clients still respect the reduced budget.
+	/** Distinguish a savings transfer from ordinary income or spending in the existing adjustment format. */
 	static boolean transfer(Event event)
 	{
 		return event.kind == Kind.ADJUST_GP && event.reference.startsWith(POT);
 	}
 
+	/** Reuse a pot's original spelling and record the change from the spendable wallet's perspective. */
 	void moveSavings(String name, long amount, boolean withdraw)
 	{
 		String pot = name.strip();
@@ -187,27 +198,20 @@ final class Rebuild
 			(withdraw ? "Withdraw from " : "Save for ") + pot));
 	}
 
+	/** Resolve alternate item forms before checking the most recent permission decision. */
 	boolean unlocked(int id)
 	{
 		Event last = permissions.get(Gear.inventoryId(id));
 		return last != null && last.kind != Kind.REVOKE;
 	}
 
+	/** End the current run while keeping its events searchable in History. */
 	void clearRun()
 	{
 		apply(Event.action(Kind.CLEAR, 0, 0, "", "Run cleared"));
 	}
 
-	void start(String rule, List<Integer> starters, long allowance)
-	{
-		List<StartingItems.Choice> choices = new ArrayList<>();
-		for (int id : starters)
-		{
-			choices.add(new StartingItems.Choice(id, "", StartingItems.Source.STARTER));
-		}
-		startRun(rule, choices, allowance);
-	}
-
+	/** Validate all starter choices before opening a new run, then record the source of each unlock. */
 	void startRun(String rule, List<StartingItems.Choice> choices, long allowance)
 	{
 		Set<Integer> ids = new LinkedHashSet<>();
@@ -231,6 +235,7 @@ final class Rebuild
 		}
 	}
 
+	/** Reject an invalid live command or inconsistent saved event with an IllegalArgumentException. */
 	static void require(boolean valid)
 	{
 		if (!valid)
@@ -277,6 +282,7 @@ final class Rebuild
 		}
 	}
 
+	/** Validate and apply one event to the relevant run state, then append it to the journal. */
 	private void applyEvent(Event e)
 	{
 		require(e.time > 0 && e.note != null && e.reference != null && e.kind != null);
@@ -492,6 +498,10 @@ final class Rebuild
 		history.append(e);
 	}
 
+	/**
+	 * Record a matched quantity. PvM stores the pickup value at collection time, using zero for an unknown
+	 * or overflowing valuation.
+	 */
 	void collect(Event drop, long quantity, long price)
 	{
 		if (!wallet())
@@ -513,6 +523,7 @@ final class Rebuild
 			value, drop.reference, drop.note));
 	}
 
+	/** Consume a pending quantity without pricing it, tracking new items for Drop only runs. */
 	void confirmPickup(String reference, long quantity)
 	{
 		Event drop = pending.get(reference);
@@ -524,11 +535,16 @@ final class Rebuild
 		apply(new Event(System.currentTimeMillis(), Kind.PICKUP, drop.id, drop.raw, quantity, reference, drop.note));
 	}
 
+	/** Check whether the journal already contains this drop reference. */
 	boolean observed(String reference)
 	{
 		return observations.contains(reference);
 	}
 
+	/**
+	 * Admit a fresh loot observation or an eligible pending unlock. Return false for duplicates and
+	 * inactive runs.
+	 */
 	boolean observe(Event drop)
 	{
 		require(drop.kind == Kind.PENDING || drop.kind == Kind.LOOT);

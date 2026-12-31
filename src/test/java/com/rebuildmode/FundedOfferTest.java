@@ -20,7 +20,7 @@ public class FundedOfferTest
 	public void start()
 	{
 		state = new Rebuild();
-		state.start("PvM rebuild", List.of(), 1000);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 1000);
 		empty(0, true);
 		empty(1, true);
 	}
@@ -71,7 +71,7 @@ public class FundedOfferTest
 		assertEquals(100, state.savedGp);
 		assertFalse(state.savings.containsKey("Whip"));
 		assertEquals(400, state.exchange.reserved());
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		assertTrue(state.savings.isEmpty());
 		assertEquals(0, state.savedGp);
 		rejectTransfer("Whip", 50, false);
@@ -221,7 +221,7 @@ public class FundedOfferTest
 	@Test
 	public void dropOnlyNeverReserves()
 	{
-		state.start("Drop only", List.of(), 1000);
+		TestFixtures.startRun(state, "Drop only", List.of(), 1000);
 		empty(0, true);
 		assertFalse(order(0, ITEM, 1, 5));
 		assertEquals(1000, state.availableGp());

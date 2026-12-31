@@ -43,7 +43,7 @@ public class ItemMenuTest
 	{
 		MenuOptionClicked allowed = new MenuOptionClicked(null);
 		assertFalse(ItemMenu.block(allowed, state, id, true));
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		assertFalse(ItemMenu.block(allowed, state, id, false));
 		assertFalse(ItemMenu.block(allowed, state, -1, true));
 		MenuOptionClicked blocked = new MenuOptionClicked(null);
@@ -57,7 +57,7 @@ public class ItemMenuTest
 	@Test
 	public void goalTracksNewItemWithoutGrantingPermission()
 	{
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		assertFalse(state.catalog.contains(id));
 		assertEquals(List.of(UNLOCK, ADD), options());
 		ADD.apply(state, id, "Helm", "");
@@ -74,7 +74,7 @@ public class ItemMenuTest
 	@Test
 	public void menuPermissionsRecordEmptyNotesAndConfirmEachChangeOnce()
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		List<String> chat = new ArrayList<>();
 		ADD.applyFromMenu(state, id, "Helm", chat::add);
 		assertTrue(chat.isEmpty());
@@ -92,7 +92,7 @@ public class ItemMenuTest
 	@Test
 	public void manualDecisionsTrackOnceAndReplay()
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		UNLOCK.apply(state, id, "Helm", "exception");
 		assertEquals(List.of(LOCK, ADD), options());
 		LOCK.apply(state, id, "Helm", "undo");

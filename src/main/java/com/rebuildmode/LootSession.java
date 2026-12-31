@@ -34,16 +34,16 @@ final class LootSession
 	private long estimate;
 	private boolean incomplete;
 
+	/** Format the session's observed drop value and flag any unpriced items. */
 	String estimate()
 	{
 		return String.format("%,d", estimate) + (incomplete ? " + unknown" : "");
 	}
 
-	boolean receive(Rebuild state, int tick, long time, String source, List<Stack> stacks)
-	{
-		return receive(state, tick, time, source, stacks, RewardSource.NPC, false);
-	}
-
+	/**
+	 * Normalize the reported stacks and suppress repeated observations. Route accepted drops to pickup,
+	 * reward and goal tracking according to the source.
+	 */
 	boolean receive(Rebuild state, int tick, long time, String source, List<Stack> stacks, RewardSource type, boolean autoPickups)
 	{
 		Chest chest = type == RewardSource.DIRECT ? Chest.source(source) : null;

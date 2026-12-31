@@ -31,7 +31,7 @@ public class GeRestrictionTest
 	public void salesUnknownOfferTypesAndInactiveRunsAreUnaffected()
 	{
 		assertFalse(ALL.blocks(state, 0, tracked, true));
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		for (GeRestriction mode : values())
 		{
 			assertFalse(mode.blocks(state, 1, tracked, true));
@@ -46,7 +46,7 @@ public class GeRestrictionTest
 	@Test
 	public void separatesGearFromCatalogAndSupplies()
 	{
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 		assertTrue(GEAR.blocks(state, 0, unlisted, true));
 		assertFalse(TRACKED.blocks(state, 0, unlisted, true));
 		assertTrue(TRACKED.blocks(state, 0, tracked, true));
@@ -58,7 +58,7 @@ public class GeRestrictionTest
 	@Test
 	public void dropOnlyRequiresFirstAcquisitionAcrossAllPvmSettings()
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		int supply = ItemID.DRAGON_BONES;
 		for (GeRestriction scope : values())
 		{
@@ -73,7 +73,7 @@ public class GeRestrictionTest
 	@Test
 	public void permissionWinsUntilRevokedRegardlessOfBalance()
 	{
-		state.start("PvM rebuild", List.of(tracked), 1000000);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(tracked), 1000000);
 		for (GeRestriction mode : values())
 		{
 			assertFalse(mode.blocks(state, 0, tracked, true));
@@ -106,7 +106,7 @@ public class GeRestrictionTest
 	public void defaultGuardsGearOutsideEquipmentEvenWhenSuppliesAreTracked()
 	{
 		GeRestriction policy = new RebuildModeConfig() {}.geRestriction();
-		state.start("PvM rebuild", List.of(tracked), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(tracked), 0);
 		state.apply(Rebuild.Event.action(Rebuild.Kind.TRACK, ItemID.COINS, 0, "", ""));
 		assertFalse(policy.blocks(state, 0, tracked, true));
 		assertTrue(policy.blocks(state, 0, unlisted, true));

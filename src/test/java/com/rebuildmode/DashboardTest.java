@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import javax.swing.JButton;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import net.runelite.client.util.AsyncBufferedImage;
@@ -39,7 +38,7 @@ public class DashboardTest
 	{
 		Rebuild state = new Rebuild();
 		int id = Gear.STARTING_CATALOG.get(0);
-		state.start("PvM rebuild", List.of(id), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(id), 0);
 		Map<Integer, AsyncBufferedImage> sprites = new HashMap<>();
 		sprites.put(id, new AsyncBufferedImage(null, 36, 32, BufferedImage.TYPE_INT_ARGB));
 		return new View("Test player", state, new LootSession(), Map.of(id, "Rune full helm"),
@@ -68,18 +67,17 @@ public class DashboardTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			Rebuild state = new Rebuild();
-			state.start("PvM rebuild", List.of(), 300);
+			TestFixtures.startRun(state, "PvM rebuild", List.of(), 300);
 			state.clearRun();
-			Dashboard dashboard = new Dashboard(null);
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(new View("Test", state, new LootSession(), Map.of(), Map.of(),
 				action -> {}, query -> {}, (source, query, callback) -> {}, ids -> {}), "");
-			JPanel root = dashboard.content();
-			javax.swing.JTabbedPane tabs = find(root, javax.swing.JTabbedPane.class).get(0);
+			javax.swing.JTabbedPane tabs = find(dashboard, javax.swing.JTabbedPane.class).get(0);
 			assertEquals("History", tabs.getTitleAt(tabs.getSelectedIndex()));
 			assertFalse(tabs.isEnabledAt(0));
-			assertTrue(find(root, JButton.class).stream().anyMatch(b -> "Start run".equals(b.getText()) && b.isVisible()));
-			assertFalse(find(root, JButton.class).stream().anyMatch(b -> "Clear run".equals(b.getText()) && b.isVisible()));
-			assertTrue(find(root, javax.swing.JTextArea.class).stream().anyMatch(t -> t.getText().contains("Run 1") && t.getText().contains("CLEAR")));
+			assertTrue(find(dashboard, JButton.class).stream().anyMatch(b -> "Start run".equals(b.getText()) && b.isVisible()));
+			assertFalse(find(dashboard, JButton.class).stream().anyMatch(b -> "Clear run".equals(b.getText()) && b.isVisible()));
+			assertTrue(find(dashboard, javax.swing.JTextArea.class).stream().anyMatch(t -> t.getText().contains("Run 1") && t.getText().contains("CLEAR")));
 		});
 	}
 
@@ -88,16 +86,15 @@ public class DashboardTest
 	{
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Dashboard dashboard = new Dashboard(null);
-			JPanel root = dashboard.content();
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(fixture(), "");
-			assertEquals(1, find(root, JLabel.class).stream().filter(l -> l.getIcon() != null).count());
-			assertTrue(find(root, JLabel.class).stream().anyMatch(l -> "Image unavailable".equals(l.getText())));
-			find(root, JTextField.class).get(0).setText("HELM");
-			assertTrue(find(root, JButton.class).stream().anyMatch(b -> "Re-lock".equals(b.getText())));
-			assertFalse(find(root, JButton.class).stream().anyMatch(b -> "Unlock manually".equals(b.getText())));
+			assertEquals(1, find(dashboard, JLabel.class).stream().filter(l -> l.getIcon() != null).count());
+			assertTrue(find(dashboard, JLabel.class).stream().anyMatch(l -> "Image unavailable".equals(l.getText())));
+			find(dashboard, JTextField.class).get(0).setText("HELM");
+			assertTrue(find(dashboard, JButton.class).stream().anyMatch(b -> "Re-lock".equals(b.getText())));
+			assertFalse(find(dashboard, JButton.class).stream().anyMatch(b -> "Unlock manually".equals(b.getText())));
 			dashboard.update(null, "Logged out");
-			assertFalse(find(root, JLabel.class).stream().anyMatch(l -> l.getIcon() != null));
+			assertFalse(find(dashboard, JLabel.class).stream().anyMatch(l -> l.getIcon() != null));
 		});
 	}
 }

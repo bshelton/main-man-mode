@@ -183,7 +183,7 @@ public class RunSetupTest
 	public void invalidDraftCannotArchiveCurrentRun()
 	{
 		Rebuild state = new Rebuild();
-		state.start("PvM rebuild", List.of(helm), 20);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(helm), 20);
 		Choice item = new Choice(extra, "Robes", Source.LOG);
 		try
 		{

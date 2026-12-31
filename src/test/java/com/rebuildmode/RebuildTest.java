@@ -16,7 +16,7 @@ public class RebuildTest
 
 	private void fresh()
 	{
-		state.start("PvM rebuild", List.of(), 0);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 0);
 	}
 
 	private void action(Rebuild.Kind kind, int id)
@@ -57,7 +57,7 @@ public class RebuildTest
 	@Test
 	public void clearPersistsAsInactiveAndDoesNotReuseRunNumbers() throws Exception
 	{
-		state.start("PvM rebuild", List.of(helm), 900);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(helm), 900);
 		action(GOAL, body);
 		action(GRIND, body);
 		state.observe(Rebuild.Event.action(PENDING, body, 1, "drop", "NPC"));
@@ -75,7 +75,7 @@ public class RebuildTest
 		rejects(cleared::clearRun);
 		rejects(() -> cleared.apply(Rebuild.Event.action(MANUAL_UNLOCK, helm, 0, "", "")));
 		assertFalse(cleared.observe(Rebuild.Event.action(PENDING, body, 1, "new", "NPC")));
-		cleared.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(cleared, "Drop only", List.of(), 0);
 		assertEquals(2, cleared.run);
 		assertFalse(cleared.unlocked(helm));
 	}
@@ -83,11 +83,11 @@ public class RebuildTest
 	@Test
 	public void separateAccountsAndRuns() throws Exception
 	{
-		state.start("Drop only", List.of(helm), 100);
+		TestFixtures.startRun(state, "Drop only", List.of(helm), 100);
 		assertTrue(state.unlocked(helm));
 		assertFalse(state.unlocked(body));
 		Rebuild other = new Rebuild();
-		other.start("PvM rebuild", List.of(body), 0);
+		TestFixtures.startRun(other, "PvM rebuild", List.of(body), 0);
 		assertFalse(other.unlocked(helm));
 		assertEquals(0, other.balance);
 		try
@@ -142,10 +142,10 @@ public class RebuildTest
 	{
 		LootSession session = new LootSession();
 		List<LootSession.Stack> loot = List.of(new LootSession.Stack(helm, helm, 2, 50, true));
-		assertFalse(session.receive(state, 1, 1, "NPC", loot));
+		assertFalse(TestFixtures.receiveNpcLoot(session, state, 1, 1, "NPC", loot));
 		fresh();
-		assertTrue(session.receive(state, 2, 10, "NPC", loot));
-		assertFalse(session.receive(state, 2, 11, "NPC", loot));
+		assertTrue(TestFixtures.receiveNpcLoot(session, state, 2, 10, "NPC", loot));
+		assertFalse(TestFixtures.receiveNpcLoot(session, state, 2, 11, "NPC", loot));
 		assertEquals("100", session.estimate());
 		assertEquals(1, state.pending.size());
 		Rebuild.Event candidate = state.pending.values().iterator().next();
@@ -167,8 +167,8 @@ public class RebuildTest
 		LootSession session = new LootSession();
 		List<LootSession.Stack> loot = List.of(new LootSession.Stack(gear, gear, 1, 300, true),
 			new LootSession.Stack(coins, coins, 25, 1, false));
-		session.receive(state, 1, 10, "NPC", loot);
-		assertFalse(session.receive(state, 1, 11, "NPC", loot));
+		TestFixtures.receiveNpcLoot(session, state, 1, 10, "NPC", loot);
+		assertFalse(TestFixtures.receiveNpcLoot(session, state, 1, 11, "NPC", loot));
 		assertTrue(state.catalog.contains(gear));
 		assertFalse(state.catalog.contains(coins));
 		assertEquals(2, reload().pending.size());
@@ -188,7 +188,7 @@ public class RebuildTest
 	{
 		fresh();
 		LootSession session = new LootSession();
-		session.receive(state, 1, 12, "NPC", List.of(new LootSession.Stack(body, body, 1, 0, true)));
+		TestFixtures.receiveNpcLoot(session, state, 1, 12, "NPC", List.of(new LootSession.Stack(body, body, 1, 0, true)));
 		assertTrue(session.estimate().contains("unknown"));
 		assertEquals(0, state.balance);
 	}

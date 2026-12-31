@@ -23,11 +23,13 @@ final class Possessions
 		Map<Integer, Long> equipment;
 		Map<Integer, Long> bank;
 
+		/** Describe known quantities while distinguishing an unseen container from an empty one. */
 		String describe(int id)
 		{
 			return "Inv " + count(inventory, id) + "   Worn " + count(equipment, id) + "   Bank " + count(bank, id);
 		}
 
+		/** Display a question mark for an unseen container and zero for a known empty slot. */
 		private static String count(Map<Integer, Long> container, int id)
 		{
 			return container == null ? "?" : String.valueOf(container.getOrDefault(id, 0L));
@@ -66,11 +68,13 @@ final class Possessions
 
 	private final Map<Integer, Take> takes = new LinkedHashMap<>();
 
+	/** Capture the last observed inventory, equipment and bank counts for display. */
 	Snapshot snapshot()
 	{
 		return new Snapshot(inventory, equipment, bank);
 	}
 
+	/** Keep the drop time and unit price for later matching and expire old observations. */
 	void candidate(Rebuild.Event event, int tick, long price)
 	{
 		Iterator<Candidate> times = observed.values().iterator();
@@ -87,6 +91,7 @@ final class Possessions
 	private int gainTick;
 	private final List<Rebuild.Event> chestDrops = new ArrayList<>();
 
+	/** Return positive raw inventory changes from the requested tick for a direct chest claim. */
 	Map<Integer, Integer> deposits(int tick)
 	{
 		Map<Integer, Integer> gains = new HashMap<>();
@@ -104,6 +109,7 @@ final class Possessions
 		return gains;
 	}
 
+	/** Match an inventory update that arrived first or keep the drop for a later update. */
 	void chestReward(Rebuild state, Rebuild.Event drop, int tick, long price)
 	{
 		if (!collectReward(state, drop, tick, price))
@@ -113,6 +119,7 @@ final class Possessions
 		}
 	}
 
+	/** Credit only the portion of a recent inventory gain still available to this reward. */
 	private boolean collectReward(Rebuild state, Rebuild.Event drop, int tick, long price)
 	{
 		if (beforeGain == null || Math.abs(tick - gainTick) > 1 || !state.pending.containsKey(drop.reference))
@@ -133,11 +140,7 @@ final class Possessions
 		return true;
 	}
 
-	String pickedEstimate()
-	{
-		return profit.snapshot().pickedText();
-	}
-
+	/** Return the last observed pouch payout and consume it so a second read cannot pay again. */
 	int claimCoins()
 	{
 		int coins = payout;
@@ -145,6 +148,7 @@ final class Possessions
 		return coins;
 	}
 
+	/** Forget temporary inventory evidence when container tracking restarts. */
 	void resetInventory()
 	{
 		lunar.reset();
@@ -156,19 +160,14 @@ final class Possessions
 		takes.clear();
 	}
 
-	void take(int raw, int tick, boolean autoConfirm)
-	{
-		take(raw, raw, tick, autoConfirm, 0);
-	}
-
+	/** Remember a ground click by raw item ID, including the starting sack count for bone pickups. */
 	void take(int raw, int canonical, int tick, boolean autoConfirm, int sackCount)
 	{
 		takes.values().removeIf(take -> tick - take.tick > 8);
 		takes.put(raw, new Take(canonical, tick, autoConfirm, sackCount));
 	}
 
-	// The sack can receive bones without any backpack change. Consume the same
-	// Take evidence as the backpack so only one destination can credit it.
+	/** Consume the same Take evidence as the backpack so a sack gain cannot credit a pickup twice. */
 	boolean sackChanged(IntUnaryOperator count, int tick, boolean transfer, Rebuild state)
 	{
 		if (transfer)
@@ -179,6 +178,7 @@ final class Possessions
 		return matchTakes(state, tick, count, null);
 	}
 
+	/** Match each click to a quantity gain in the backpack or sack and expire stale clicks. */
 	private boolean matchTakes(Rebuild state, int tick, IntUnaryOperator sack, Map<Integer, Long> backpack)
 	{
 		boolean changed = false;
@@ -214,6 +214,10 @@ final class Possessions
 		return changed;
 	}
 
+	/**
+	 * Replace one container snapshot and reconcile gains. Canonical counts determine ownership while raw
+	 * counts distinguish the exact form picked up.
+	 */
 	boolean update(Location location, Map<Integer, Long> counts, Map<Integer, Long> raw, int tick,
 		boolean transfer, Rebuild state)
 	{
@@ -285,8 +289,10 @@ final class Possessions
 		}
 	}
 
-	// Match only the observed inventory gain. Prefer the latest matching
-	// drops and never infer that an entire pile was picked up.
+	/**
+	 * Allocate the observed gain to the newest matching drops. If evidence is insufficient, only the Drop
+	 * only acquisition rule can grant an unlock.
+	 */
 	private void matchPickup(Rebuild state, int tick, long delta, int takeId, Take take)
 	{
 		if (!take.auto && !state.dropOnly())
@@ -322,6 +328,7 @@ final class Possessions
 		}
 	}
 
+	/** Return newly worn locked items, suppressing repeat warnings for the same item within 15 ticks. */
 	Set<Integer> warnings(Set<Integer> locked, int tick)
 	{
 		Set<Integer> result = new HashSet<>();

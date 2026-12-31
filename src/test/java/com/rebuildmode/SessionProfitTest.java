@@ -32,14 +32,14 @@ public class SessionProfitTest
 	public void matchingPickupsLessSuppliesFundGearWithoutSale()
 	{
 		Rebuild state = new Rebuild();
-		state.start("PvM rebuild", List.of(), 500);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 500);
 		LootSession session = new LootSession();
 		Possessions held = session.possessions;
 		held.update(Possessions.Location.INVENTORY, Map.of(), Map.of(), 1, false, state);
-		session.receive(state, 2, 1002, "Dragon", List.of(new LootSession.Stack(DRAGON_BONES, DRAGON_BONES, 200, 10000, false)));
+		TestFixtures.receiveNpcLoot(session, state, 2, 1002, "Dragon", List.of(new LootSession.Stack(DRAGON_BONES, DRAGON_BONES, 200, 10000, false)));
 		assertEquals("2,000,000", session.estimate());
 		assertEquals(0, held.profit.snapshot().net());
-		held.take(DRAGON_BONES, 2, true);
+		TestFixtures.take(held, DRAGON_BONES, 2, true);
 		Map<Integer, Long> gain = Map.of(DRAGON_BONES, 100L);
 		held.update(Possessions.Location.INVENTORY, gain, gain, 3, false, state);
 		assertEquals(1000000, held.profit.snapshot().net());
@@ -141,19 +141,19 @@ public class SessionProfitTest
 	public void financeTabRefreshesWithoutNewJournalEntries() throws Exception
 	{
 		Rebuild state = new Rebuild();
-		state.start("PvM rebuild", List.of(), 500);
+		TestFixtures.startRun(state, "PvM rebuild", List.of(), 500);
 		LootSession session = new LootSession();
 		SwingUtilities.invokeAndWait(() ->
 		{
-			Dashboard dashboard = new Dashboard(null);
+			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(view(state, session), "");
-			JTabbedPane tabs = DashboardTest.find(dashboard.content(), JTabbedPane.class).get(0);
+			JTabbedPane tabs = DashboardTest.find(dashboard, JTabbedPane.class).get(0);
 			tabs.setSelectedIndex(2);
-			ProfitPanel panel = DashboardTest.find(dashboard.content(), ProfitPanel.class).get(0);
+			ProfitPanel panel = DashboardTest.find(dashboard, ProfitPanel.class).get(0);
 			session.possessions.profit.pickup(450, 2);
 			dashboard.update(view(state, session), "");
 			assertEquals(2, DashboardTest.find(panel, JLabel.class).stream().filter(l -> "900 GP".equals(l.getText())).count());
-			state.start("Drop only", List.of(), 0);
+			TestFixtures.startRun(state, "Drop only", List.of(), 0);
 			dashboard.update(view(state, new LootSession()), "");
 			assertFalse(tabs.isEnabledAt(2));
 			assertFalse(DashboardTest.find(panel, JLabel.class).stream().anyMatch(l -> "900 GP".equals(l.getText())));
