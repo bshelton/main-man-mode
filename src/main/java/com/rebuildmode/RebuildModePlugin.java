@@ -17,7 +17,6 @@ import javax.swing.SwingUtilities;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
-import net.runelite.api.GrandExchangeOffer;
 import net.runelite.api.events.GrandExchangeOfferChanged;
 import net.runelite.api.Player;
 import net.runelite.api.Menu;
@@ -74,12 +73,14 @@ public class RebuildModePlugin extends Plugin
 	// Chained on the client thread. Pending writes finish before any subsequent login reads.
 	private CompletableFuture<Void> io = CompletableFuture.completedFuture(null);
 
+	/** Supply the same RuneLite configuration to the plugin and its overlays. */
 	@Provides
 	RebuildModeConfig provideConfig(ConfigManager manager)
 	{
 		return manager.getConfig(RebuildModeConfig.class);
 	}
 
+	/** Register the sidebar and overlays, then request the current profile on the client thread. */
 	@Override
 	protected void startUp()
 	{
@@ -95,6 +96,7 @@ public class RebuildModePlugin extends Plugin
 		reload();
 	}
 
+	/** Invalidate outstanding session callbacks before removing overlays and closing the dashboard. */
 	@Override
 	protected void shutDown()
 	{
@@ -108,6 +110,10 @@ public class RebuildModePlugin extends Plugin
 		SwingUtilities.invokeLater(() -> session.panel.syncWarning(null));
 	}
 
+	/**
+	 * Discard temporary reward evidence on transitions. Wait through scene loading before checking the
+	 * profile.
+	 */
 	@Subscribe
 	public void onGameStateChanged(GameStateChanged event)
 	{
@@ -127,6 +133,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Process death fees and kill counts from game messages. Save only when a rule accepts the message. */
 	@Subscribe
 	public void onChatMessage(ChatMessage event)
 	{
@@ -151,6 +158,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Hide gear markers on Gauntlet entry and flag rune pouch changes for the next supply check. */
 	@Subscribe
 	public void onVarbitChanged(VarbitChanged event)
 	{
@@ -166,6 +174,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Tell the supply tracker about local deaths so lost items do not look like ordinary consumption. */
 	@Subscribe
 	public void onActorDeath(ActorDeath event)
 	{
@@ -176,6 +185,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Mark a closed Lunar Chest for settlement when the final container update may be missing. */
 	@Subscribe
 	public void onWidgetClosed(WidgetClosed event)
 	{
@@ -189,6 +199,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Retry login until ready, settle delayed rewards and expenses, then account for active grind time. */
 	@Subscribe
 	public void onGameTick(GameTick event)
 	{
@@ -217,23 +228,9 @@ public class RebuildModePlugin extends Plugin
 				session.publish(true);
 			}
 		}
-		if (session.state.wallet() && session.baselineTicks > 0
-			&& --session.baselineTicks == 0)
+		if (session.offers.tick(session.state, client.getTickCount()))
 		{
-			GrandExchangeOffer[] offers = client.getGrandExchangeOffers();
-			int before = session.state.history.size();
-			for (int slot = 0; slot < offers.length; slot++)
-			{
-				session.observeOffer(slot, offers[slot], true);
-			}
-			if (before != session.state.history.size())
-			{
-				session.publish(true);
-			}
-		}
-		if (!session.confirmations.isEmpty())
-		{
-			session.checkConfirmations();
+			session.publish(true);
 		}
 		if (session.state.grind != 0 && ++session.activeTicks >= 50)
 		{
@@ -250,21 +247,18 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Publish a wallet update when a live order changes the journal. */
 	@Subscribe
 	public void onGrandExchangeOfferChanged(GrandExchangeOfferChanged event)
 	{
 		Session session = active;
-		if (session != null && session.ready() && session.state.wallet() && session.baselineTicks == 0)
+		if (session != null && session.ready() && session.offers.changed(session.state, event.getSlot(), event.getOffer()))
 		{
-			int before = session.state.history.size();
-			session.observeOffer(event.getSlot(), event.getOffer(), false);
-			if (session.state.history.size() != before)
-			{
-				session.publish(true);
-			}
+			session.publish(true);
 		}
 	}
 
+	/** Route reward chests to their claim handlers and regular containers to pickup and ownership tracking. */
 	@Subscribe
 	public void onItemContainerChanged(ItemContainerChanged event)
 	{
@@ -312,12 +306,14 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Recheck the account before accepting further edits for the previous character. */
 	@Subscribe
 	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
 	{
 		reload();
 	}
 
+	/** Queue a client-thread login check that expires if the plugin restarts. */
 	private void reload()
 	{
 		Session session = active;
@@ -330,6 +326,7 @@ public class RebuildModePlugin extends Plugin
 		});
 	}
 
+	/** Capture Collection Log search results only while the player is reviewing a new run. */
 	@Subscribe
 	public void onScriptPreFired(ScriptPreFired event)
 	{
@@ -341,6 +338,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Return the canonical item ID for a menu entry, or -1 for invalid items and bank placeholders. */
 	private int menuItem(MenuEntry entry)
 	{
 		int raw = ItemMenu.rawId(entry);
@@ -351,6 +349,7 @@ public class RebuildModePlugin extends Plugin
 		return Gear.canonicalize(items, raw);
 	}
 
+	/** Add rebuild actions for eligible items using the active run's permissions. */
 	@Subscribe
 	public void onMenuOpened(MenuOpened event)
 	{
@@ -390,6 +389,7 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/** Record pickup and reward evidence, enforce configured gear rules and reserve GP for funded buys. */
 	@Subscribe
 	public void onMenuOptionClicked(MenuOptionClicked event)
 	{
@@ -495,9 +495,8 @@ public class RebuildModePlugin extends Plugin
 			int slot = client.getVarbitValue(VarbitID.GE_SELECTEDSLOT) - 1;
 			int quantity = client.getVarbitValue(VarbitID.GE_NEWOFFER_QUANTITY);
 			long price = client.getVarpLongValue(VarPlayerID.GE_NEWOFFER_PRICE);
-			if (session.baselineTicks == 0 && session.state.exchange.reserve(session.state, slot, raw, id, quantity, price))
+			if (session.offers.reserve(session.state, slot, raw, id, quantity, price, client.getTickCount()))
 			{
-				session.confirmations.put(slot, client.getTickCount() + 10);
 				session.publish(true);
 				client.addChatMessage(ChatMessageType.GAMEMESSAGE, "",
 					String.format("Rebuild Mode: Reserved %,d eligible GP for %s. Unlocks on purchase.", quantity * price, name), null);
@@ -517,6 +516,10 @@ public class RebuildModePlugin extends Plugin
 		client.addChatMessage(ChatMessageType.GAMEMESSAGE, "", "Rebuild Mode: " + reason + " Buy offer blocked.", null);
 	}
 
+	/**
+	 * Turn Loot Tracker stacks into priced observations. Later inventory or chest evidence determines
+	 * credit.
+	 */
 	@Subscribe
 	public void onLootReceived(LootReceived event)
 	{
@@ -571,7 +574,8 @@ public class RebuildModePlugin extends Plugin
 	private final class Session
 	{
 		final UnlockOverlay unlocks = new UnlockOverlay(RebuildModePlugin.this, config);
-		final Map<Integer, Integer> confirmations = new HashMap<>();
+		final OfferTracker offers = new OfferTracker(client::getGrandExchangeOffers,
+			raw -> raw > 0 && raw < client.getItemCount() ? Gear.canonicalize(items, raw) : -1, this::flushTicks);
 		final GearOverlay gearOverlay = new GearOverlay(config);
 		ContainerTracker containers;
 		private boolean insideGauntlet;
@@ -599,18 +603,21 @@ public class RebuildModePlugin extends Plugin
 		LootSession loot;
 		volatile int generation;
 
+		/** Read the local name on the client thread. The player can still be absent during login. */
 		private String playerName()
 		{
 			Player player = client.getLocalPlayer();
 			return player == null ? null : player.getName();
 		}
 
+		/** Require a loaded journal for the current account and a named, logged-in player before editing. */
 		boolean ready()
 		{
 			return active == this && state != null && profile.equals(configs.getRSProfileKey())
 				&& client.getGameState() == GameState.LOGGED_IN && !java.util.Objects.toString(playerName(), "").isBlank();
 		}
 
+		/** Update overlays immediately and queue the same snapshot for Swing, skipping superseded views. */
 		void display(View view, String message)
 		{
 			if (view == null || overlay.view == null || overlay.view.run != view.run)
@@ -634,6 +641,10 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
+		/**
+		 * Decide whether to wait, reuse a loaded profile or queue a disk read behind earlier writes. A
+		 * conflict pauses tracking until the player chooses a save.
+		 */
 		void load()
 		{
 			String key = configs.getRSProfileKey();
@@ -709,6 +720,7 @@ public class RebuildModePlugin extends Plugin
 			}, executor);
 		}
 
+		/** Resolve grind item names on the client thread before sending the save summaries to Swing. */
 		void compare(int token, String key, ProfileSync channel, List<String> copies, List<Integer> grinds)
 		{
 			if (active != this || generation != token || channel != sync || !key.equals(configs.getRSProfileKey()))
@@ -733,6 +745,7 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
+		/** Pause tracking and let the player choose a history in the sidebar. */
 		private void displayConflict(int token, String key, ProfileSync channel, List<String> copies)
 		{
 			panel.update(null, "Different saves found");
@@ -740,6 +753,10 @@ public class RebuildModePlugin extends Plugin
 			panel.compare(copies, index -> clientThread.invokeLater(() -> resolve(token, key, channel, index)));
 		}
 
+		/**
+		 * Queue the selected save for backup and activation. A new generation prevents older callbacks
+		 * from winning.
+		 */
 		void resolve(int token, String key, ProfileSync channel, int index)
 		{
 			if (active != this || generation != token || channel != sync || !key.equals(configs.getRSProfileKey()))
@@ -776,6 +793,7 @@ public class RebuildModePlugin extends Plugin
 			}, executor);
 		}
 
+		/** Install the loaded journal only if the character and load generation still match. */
 		void activate(int token, String key, Rebuild loaded)
 		{
 			clientThread.invokeLater(() ->
@@ -792,6 +810,7 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
+		/** Send the warning to Swing unless another profile load has already started. */
 		void showSyncWarning(int token, String message)
 		{
 			SwingUtilities.invokeLater(() ->
@@ -803,6 +822,7 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
+		/** Release the affected profile and display the error without replacing its saved journal. */
 		void fail(int token, String message)
 		{
 			clientThread.invokeLater(() ->
@@ -815,6 +835,10 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
+		/**
+		 * Queue a full journal for storage and sync. A pending writer can pick up a newer snapshot before
+		 * it starts.
+		 */
 		void save()
 		{
 			int token = generation;
@@ -849,6 +873,10 @@ public class RebuildModePlugin extends Plugin
 			}, executor);
 		}
 
+		/**
+		 * Read completed quests or diaries on the client thread and preview rewards without overriding
+		 * manual decisions.
+		 */
 		void scanRewards(View source, boolean diaries)
 		{
 			int token = generation;
@@ -878,61 +906,9 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
-		private int baselineTicks;
-
-		// A rejected or interrupted confirmation may never produce an offer event.
-		// Re-read the slot before releasing its hold.
-		void checkConfirmations()
-		{
-			int before = state.history.size();
-			confirmations.entrySet().removeIf(entry ->
-			{
-				int slot = entry.getKey();
-				if (!state.exchange.awaiting(slot))
-				{
-					return true;
-				}
-				if (client.getTickCount() >= entry.getValue())
-				{
-					GrandExchangeOffer[] offers = client.getGrandExchangeOffers();
-					if (slot < offers.length)
-					{
-						observeOffer(slot, offers[slot], false);
-					}
-				}
-				return !state.exchange.awaiting(slot);
-			});
-			if (before != state.history.size())
-			{
-				publish(true);
-			}
-		}
-
-		void observeOffer(int slot, GrandExchangeOffer offer, boolean baseline)
-		{
-			if (offer == null || slot < 0)
-			{
-				return;
-			}
-			Exchange.Snapshot snapshot = Exchange.Snapshot.read(slot, offer);
-			if (!snapshot.buy() && snapshot.getState() != net.runelite.api.GrandExchangeOfferState.EMPTY)
-			{
-				return;
-			}
-			int raw = snapshot.getId();
-			if (snapshot.getState() == net.runelite.api.GrandExchangeOfferState.EMPTY
-				|| (raw > 0 && raw < client.getItemCount()))
-			{
-				if (state.grind != 0 && snapshot.buy() && snapshot.getFilled() > 0)
-				{
-					flushTicks();
-				}
-				state.exchange.observe(state, snapshot, raw == 0 ? 0 : Gear.canonicalize(items, raw), baseline);
-			}
-		}
-
 		private int activeTicks;
 
+		/** Record elapsed ticks against the current grind before an action can change or finish it. */
 		void flushTicks()
 		{
 			if (activeTicks > 0 && state.grind != 0)
@@ -942,6 +918,7 @@ public class RebuildModePlugin extends Plugin
 			activeTicks = 0;
 		}
 
+		/** Discard account-specific state and cached names before another login. */
 		void releaseProfile()
 		{
 			state = null;
@@ -949,18 +926,18 @@ public class RebuildModePlugin extends Plugin
 			containers = null;
 			snapshots.clear();
 			gearOverlay.setGear(Map.of());
-			confirmations.clear();
+			offers.reset();
 			itemCache.clearProfile();
 		}
 
+		/** Restart temporary loot and container tracking after loading a profile or changing runs. */
 		void resetSession()
 		{
 			activeTicks = 0;
 			itemCache.clearRun();
 			snapshots.clear();
-			confirmations.clear();
+			offers.reset();
 			state.grinds.newSession();
-			baselineTicks = 3;
 			loot = new LootSession();
 			insideGauntlet = false;
 			containers = new ContainerTracker(client, items, gearOverlay);
@@ -970,6 +947,10 @@ public class RebuildModePlugin extends Plugin
 			}
 		}
 
+		/**
+		 * Latch Gauntlet entry immediately. Exit is handled at the end of a tick when normal gear has
+		 * returned.
+		 */
 		boolean inGauntlet()
 		{
 			if (!insideGauntlet && client.getVarbitValue(VarbitID.PLAYER_IN_GAUNTLET) != 0)
@@ -980,6 +961,7 @@ public class RebuildModePlugin extends Plugin
 			return insideGauntlet;
 		}
 
+		/** Record existing gear and inventory as the starting point for future gains outside the Gauntlet. */
 		private void baseline()
 		{
 			if (!inGauntlet())
@@ -988,6 +970,7 @@ public class RebuildModePlugin extends Plugin
 			}
 		}
 
+		/** Restore container tracking after exit and match confirmed chest claims to inventory deposits. */
 		void checkGauntlet()
 		{
 			if (inGauntlet())
@@ -1112,6 +1095,7 @@ public class RebuildModePlugin extends Plugin
 			display(view, "Start a run");
 		}
 
+		/** Show a rejected action on Swing only while the originating profile is active. */
 		void alert(int token, String message)
 		{
 			SwingUtilities.invokeLater(() ->
@@ -1123,6 +1107,7 @@ public class RebuildModePlugin extends Plugin
 			});
 		}
 
+		/** Look up a numeric ID or up to 40 name matches and send the canonical choices to Swing. */
 		void search(String query, Consumer<Consumer<Rebuild>> edit)
 		{
 			Map<Integer, String> matches = new LinkedHashMap<>();

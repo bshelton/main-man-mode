@@ -24,6 +24,7 @@ final class Exchange
 		int filled;
 		long amount;
 
+		/** Capture a RuneLite offer and normalize empty slots to zero values. */
 		static Snapshot read(int slot, GrandExchangeOffer offer)
 		{
 			return offer.getState() == EMPTY ? new Snapshot(slot, EMPTY, 0, 0, 0, 0, 0)
@@ -31,11 +32,13 @@ final class Exchange
 					offer.getPrice(), offer.getQuantitySold(), offer.getSpent());
 		}
 
+		/** Include active, completed and cancelled buy orders when matching a slot. */
 		boolean buy()
 		{
 			return state == BUYING || state == BOUGHT || state == CANCELLED_BUY;
 		}
 
+		/** Check for the same order with nondecreasing filled quantity and GP totals. */
 		boolean follows(Snapshot old)
 		{
 			return old != null && (old.state == BUYING || old.state == SELLING)
@@ -43,11 +46,13 @@ final class Exchange
 				&& old.filled <= filled && old.amount <= amount;
 		}
 
+		/** Store the offer fields that do not have dedicated journal columns. */
 		String key()
 		{
 			return slot + "/" + state + "/" + total + "/" + price + "/" + filled;
 		}
 
+		/** Reconstruct a saved offer and reject inconsistent quantities or IDs before replay. */
 		static Snapshot decode(Rebuild.Event e)
 		{
 			String[] fields = e.reference.split("/");
@@ -75,6 +80,7 @@ final class Exchange
 		@lombok.With long budget;
 		@lombok.With String exclusion;
 
+		/** Check whether the fill has a reason that prevents automatic settlement. */
 		boolean isAmbiguous()
 		{
 			return !exclusion.isEmpty();
@@ -88,11 +94,13 @@ final class Exchange
 		Snapshot order;
 		@lombok.With boolean revoked;
 
+		/** Calculate the maximum GP still committed to the unfilled part of this order. */
 		long held()
 		{
 			return Math.multiplyExact(order.price, order.total - order.filled);
 		}
 
+		/** Verify that a fill belongs to this reservation and respects its unit price. */
 		boolean matches(Snapshot next, int id)
 		{
 			if (canonical != id || !next.follows(order) || next.filled > next.total)
@@ -109,6 +117,7 @@ final class Exchange
 	private final Map<Integer, Snapshot> slots = new HashMap<>();
 	private final Map<Integer, String> uncertain = new HashMap<>();
 	final Map<String, Fill> pending = new LinkedHashMap<>();
+	/** Sum outstanding commitments across slots without counting already filled units. */
 	long reserved()
 	{
 		long total = 0;
@@ -119,11 +128,13 @@ final class Exchange
 		return total;
 	}
 
+	/** Check whether the player confirmed a funded order but the last observed slot is still empty. */
 	boolean awaiting(int slot)
 	{
 		return reservations.containsKey(slot) && slots.get(slot).state == EMPTY;
 	}
 
+	/** Require a verified empty slot, an eligible locked item and sufficient unreserved GP. */
 	boolean canFund(Rebuild state, int slot, int id, int quantity, long price)
 	{
 		Snapshot old = slots.get(slot);
@@ -133,6 +144,7 @@ final class Exchange
 			&& quantity > 0 && price > 0 && price <= state.availableGp() / quantity;
 	}
 
+	/** Record a hold for a new order. Return false if its full cost cannot be verified. */
 	boolean reserve(Rebuild state, int slot, int raw, int id, int quantity, long price)
 	{
 		if (raw <= 0 || !canFund(state, slot, id, quantity, price))
@@ -145,6 +157,7 @@ final class Exchange
 		return true;
 	}
 
+	/** Validate and install the reservation described by a saved or newly confirmed order. */
 	void hold(Rebuild state, Rebuild.Event event)
 	{
 		Snapshot order = Snapshot.decode(event);
@@ -153,6 +166,7 @@ final class Exchange
 		reservations.put(order.slot, new Reservation(event.id, order, false));
 	}
 
+	/** Journal changes to buys and empty slots. Only verified live fills can trigger an automatic debit. */
 	void observe(Rebuild state, Snapshot next, int canonical, boolean baseline)
 	{
 		// Sell offers carry no budget information. An empty slot still matters for
@@ -183,6 +197,7 @@ final class Exchange
 		pending.remove(ref);
 	}
 
+	/** Reconstruct slot state from an event and retain the incremental fill for its matching decision. */
 	void record(Rebuild.Event e, int index, long balance)
 	{
 		Snapshot next = Snapshot.decode(e);
@@ -233,26 +248,26 @@ final class Exchange
 		}
 	}
 
-	// Later income cannot retroactively fund a purchase. A debit uses the same
-	// pool of eligible GP across all outstanding fills.
+	/** Reduce the budget of all outstanding purchases so multiple fills cannot spend the same GP. */
 	void spent(long gp)
 	{
 		pending.replaceAll((ref, fill) -> fill.buy ? fill.withBudget(Math.max(0, fill.budget - gp)) : fill);
 	}
 
+	/** Preserve a manual re-lock across later fills of an already funded order. */
 	void revoked(int id)
 	{
 		reservations.replaceAll((slot, order) -> order.canonical == id ? order.withRevoked(true) : order);
 		pending.replaceAll((ref, fill) -> fill.buy && fill.id == id ? fill.withExclusion("Manually re-locked after this purchase.") : fill);
 	}
 
-	// Legacy sales are replayed only to preserve previously earned GP.
+	/** Count eligible pickups that existed at the time of a legacy sale. */
 	private static long available(Map<String, LootLot> lots, Fill fill)
 	{
 		return lots.values().stream().filter(l -> l.getDrop().id == fill.id && l.getDrop().time <= fill.observedAt).mapToLong(LootLot::getRemaining).sum();
 	}
 
-	// Consume eligible pickups oldest first.
+	/** Deduct a legacy sale from the oldest eligible pickup lots first. */
 	private static void consume(Rebuild state, Fill fill)
 	{
 		long quantity = fill.quantity;
@@ -269,6 +284,7 @@ final class Exchange
 		}
 	}
 
+	/** Settle a recorded fill once, preserving historical sales and any manual re-lock on a purchase. */
 	void review(Rebuild state, Rebuild.Event e)
 	{
 		Fill fill = pending.get(e.reference);
