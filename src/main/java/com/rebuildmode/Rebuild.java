@@ -239,9 +239,15 @@ final class Rebuild
 		}
 	}
 
+	/**
+	 * Both live actions and ProfileStore replay pass through here. Keep event rules
+	 * independent of current RuneLite data so loading a save produces the same balances.
+	 */
 	void apply(Event e)
 	{
 		applyEvent(e);
+		// Invalidate only the snapshots this event can change. Dashboard compares
+		// snapshot identities to avoid rebuilding the Loot tab on every tick.
 		switch (e.kind)
 		{
 			case START:

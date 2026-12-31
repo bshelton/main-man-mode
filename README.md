@@ -65,3 +65,5 @@ Update both computers before switching. Small saves keep their original format. 
 The plugin keeps the first existing save it reads as `.before-sync` alongside the character's `.json` and rolling `.bak` in the `rebuild-mode` plugin data folder. Keep these files if you need help recovering progress.
 
 [Player guide](https://github.com/bshelton/rebuild-mode/blob/main/docs/guide.md) · [Report a bug](https://github.com/bshelton/rebuild-mode/issues) · [Lumby Labs](https://bshelton.github.io/lumby-labs/)
+
+[Developer guide and Java code walkthrough](docs/development.md#where-to-start-in-the-java-code)

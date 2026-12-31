@@ -6,6 +6,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.runelite.client.util.AsyncBufferedImage;
 
+/**
+ * A snapshot shared with overlays and Swing. UI actions use callbacks such as edit
+ * to schedule work on the client thread, which owns the mutable Rebuild state.
+ */
 final class View
 {
 	final String player;

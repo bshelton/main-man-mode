@@ -95,9 +95,9 @@ public class ReclaimFeesTest
 		profit.reclaim(state, 500);
 		Rebuild.Event event = state.history.get(state.history.size() - 1);
 		state.chargeSupplies(200);
-		assertTrue(Dashboard.showTransaction(event, 2));
-		assertFalse(Dashboard.showTransaction(event, 7));
-		assertTrue(Dashboard.showTransaction(event, 8));
+		assertTrue(WalletLedger.showTransaction(event, 2));
+		assertFalse(WalletLedger.showTransaction(event, 7));
+		assertTrue(WalletLedger.showTransaction(event, 8));
 		SwingUtilities.invokeAndWait(() ->
 		{
 			WalletLedger ledger = new WalletLedger();

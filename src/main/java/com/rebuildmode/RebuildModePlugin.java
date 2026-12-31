@@ -44,7 +44,6 @@ import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
 import net.runelite.client.game.ItemManager;
 import net.runelite.client.game.ItemStack;
-import net.runelite.client.game.ItemStats;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.plugins.loottracker.LootReceived;
@@ -55,6 +54,7 @@ import net.runelite.client.util.AsyncBufferedImage;
 import net.runelite.client.util.ImageUtil;
 import net.runelite.http.api.loottracker.LootRecordType;
 
+/** RuneLite entry point. Event handlers collect game observations and pass them to the active session. */
 @PluginDescriptor(name = "Rebuild Mode", internalName = "rebuild-mode",
 	description = "Track gear unlocks, goals, loot and eligible GP during a self-imposed rebuild.",
 	tags = {"rebuild", "gear", "progress", "loot", "challenge"})
@@ -564,6 +564,10 @@ public class RebuildModePlugin extends Plugin
 		}
 	}
 
+	/**
+	 * Lives from plugin startup to shutdown and can serve several accounts in sequence.
+	 * Changing generation invalidates callbacks that still belong to a previous profile load.
+	 */
 	private final class Session
 	{
 		final UnlockOverlay unlocks = new UnlockOverlay(RebuildModePlugin.this, config);
@@ -586,8 +590,7 @@ public class RebuildModePlugin extends Plugin
 			}));
 		final RebuildPanel panel = new RebuildPanel(dashboard::open,
 			() -> configs.setConfiguration(RebuildModeConfig.GROUP, "overlay", !config.overlay()));
-		final Map<Integer, AsyncBufferedImage> images = new HashMap<>();
-		final Map<Integer, String> names = new HashMap<>();
+		final ItemDisplayCache itemCache = new ItemDisplayCache(items);
 		String profile;
 		ProfileStore.PendingSave pendingSave;
 		ProfileSync sync;
@@ -863,7 +866,7 @@ public class RebuildModePlugin extends Plugin
 				for (Reward reward : rewards)
 				{
 					labels.put(reward.id, items.getItemComposition(reward.id).getMembersName());
-					sprites.put(reward.id, images.computeIfAbsent(reward.id, i -> items.getImage(i)));
+					sprites.put(reward.id, itemCache.image(reward.id));
 				}
 				SwingUtilities.invokeLater(() ->
 				{
@@ -947,14 +950,13 @@ public class RebuildModePlugin extends Plugin
 			snapshots.clear();
 			gearOverlay.setGear(Map.of());
 			confirmations.clear();
-			names.clear();
-			images.clear();
+			itemCache.clearProfile();
 		}
 
 		void resetSession()
 		{
 			activeTicks = 0;
-			images.clear();
+			itemCache.clearRun();
 			snapshots.clear();
 			confirmations.clear();
 			state.grinds.newSession();
@@ -1029,6 +1031,7 @@ public class RebuildModePlugin extends Plugin
 			}
 		}
 
+		/** Refresh overlays and Swing from the same snapshot. Only journal changes need a disk write. */
 		void publish(boolean persist)
 		{
 			dirty = false;
@@ -1046,55 +1049,11 @@ public class RebuildModePlugin extends Plugin
 			{
 				save();
 			}
-			images.computeIfAbsent(ItemID.COINS, i -> items.getImage(i, 10000, false));
-			for (int id : state.catalog)
-			{
-				names.computeIfAbsent(id, i -> items.getItemComposition(i).getMembersName());
-				if (!loot.equipment.containsKey(id))
-				{
-					ItemStats stats = items.getItemStats(id);
-					if (stats != null)
-					{
-						loot.equipment.put(id, GearFilter.of(stats));
-					}
-				}
-				if (Gear.STARTING_CATALOG.contains(id))
-				{
-					images.computeIfAbsent(id, i -> items.getImage(i));
-				}
-			}
-			if (state.grind != 0)
-			{
-				images.computeIfAbsent(state.grinds.activeSprite(state.grind), items::getImage);
-			}
 			View previous = overlay.view;
-			if (previous == null || previous.pending != state.pendingSnapshot() || previous.lots != state.lotSnapshot())
-			{
-				// A pickup moves an already named item between lists. Only new
-				// observations need a lookup after the initial profile load.
-				if (previous == null)
-				{
-					for (Rebuild.Event drop : state.pending.values())
-					{
-						names.computeIfAbsent(drop.id, i -> items.getItemComposition(i).getMembersName());
-					}
-					for (LootLot lot : state.lots.values())
-					{
-						names.computeIfAbsent(lot.getDrop().id, i -> items.getItemComposition(i).getMembersName());
-					}
-				}
-				else
-				{
-					for (int i = previous.history.size(); i < state.history.size(); i++)
-					{
-						Rebuild.Event event = state.history.get(i);
-						if (event.kind == Rebuild.Kind.LOOT || event.kind == Rebuild.Kind.PENDING)
-						{
-							names.computeIfAbsent(event.id, item -> items.getItemComposition(item).getMembersName());
-						}
-					}
-				}
-			}
+			itemCache.prepare(state, loot, previous);
+
+			// A dialog may stay open through logout or a new run. Check both identifiers
+			// on the client thread before letting a callback touch the live journal.
 			int token = generation;
 			int run = state.run;
 			Consumer<Consumer<Rebuild>> edit = action -> clientThread.invokeLater(() ->
@@ -1117,12 +1076,9 @@ public class RebuildModePlugin extends Plugin
 					}
 				}
 			});
-			// These caches only gain entries during a run. Reuse their immutable snapshots
-			// when inventory, GP or timers changed without discovering new items.
-			boolean sameRun = previous != null && previous.run == state.run;
+			View sameRun = previous != null && previous.run == state.run ? previous : null;
 			View view = new View(client.getLocalPlayer().getName(), state, loot,
-				sameRun && previous.names.size() == names.size() ? previous.names : names,
-				sameRun && previous.images.size() == images.size() ? previous.images : images, edit,
+				itemCache.namesFor(sameRun), itemCache.imagesFor(sameRun), edit,
 				query -> clientThread.invokeLater(() ->
 				{
 					if (ready() && generation == token && state.run == run)
@@ -1148,18 +1104,9 @@ public class RebuildModePlugin extends Plugin
 					});
 				}, ids -> clientThread.invokeLater(() ->
 				{
-					if (ready() && generation == token && state.run == run)
+					if (ready() && generation == token && state.run == run && itemCache.loadImages(ids))
 					{
-						int before = images.size();
-						for (int id : ids)
-						{
-							names.computeIfAbsent(id, i -> items.getItemComposition(i).getMembersName());
-							images.computeIfAbsent(id, i -> items.getImage(i));
-						}
-						if (images.size() > before)
-						{
-							publish(false);
-						}
+						publish(false);
 					}
 				}));
 			display(view, "Start a run");
