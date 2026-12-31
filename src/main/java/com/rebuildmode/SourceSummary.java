@@ -68,6 +68,7 @@ final class SourceSummary extends JPanel
 		add(legend, BorderLayout.CENTER);
 	}
 
+	/** Recount selected starting items by the source credited for each choice. */
 	void updateCounts(List<StartingItems.Choice> selected)
 	{
 		total = selected.size();

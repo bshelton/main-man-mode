@@ -34,6 +34,7 @@ final class WalletLedger extends JPanel
 	private int offset;
 	private int filter;
 
+	/** Build a scrollable list with page controls that stay visible while scrolling. */
 	WalletLedger()
 	{
 		super(new BorderLayout(0, 4));
@@ -45,13 +46,14 @@ final class WalletLedger extends JPanel
 		add(scroll, BorderLayout.CENTER);
 	}
 
-	// Dashboard uses the same list to decide when the Finances tab needs a refresh.
+	/** Identify events that both populate the ledger and trigger a Finances refresh. */
 	static boolean isTransaction(Rebuild.Kind kind)
 	{
 		return kind == PICKUP_VALUE || kind == SUPPLY_COST || kind == START || kind == GE_BUY
 			|| kind == GE_SELL || kind == CREDIT_COINS || kind == ADJUST_GP;
 	}
 
+	/** Apply the selected filter to a wallet event. Savings transfers have their own category. */
 	static boolean showTransaction(Rebuild.Event event, int mode)
 	{
 		if (Rebuild.transfer(event))
@@ -72,6 +74,7 @@ final class WalletLedger extends JPanel
 		}
 	}
 
+	/** Read the current run backwards and combine adjacent supply costs and legacy split sales for display. */
 	void showView(View current, int selected)
 	{
 		if (view == null || current == null || filter != selected || view.run != current.run)
@@ -123,6 +126,7 @@ final class WalletLedger extends JPanel
 		render();
 	}
 
+	/** Change the first visible transaction by a whole page and return to the top. */
 	private void move(int direction)
 	{
 		offset += direction * PAGE;
@@ -130,6 +134,7 @@ final class WalletLedger extends JPanel
 		scroll.getVerticalScrollBar().setValue(0);
 	}
 
+	/** Draw one page and request missing sprites without loading them on the Swing thread. */
 	private void render()
 	{
 		rows.removeAll();

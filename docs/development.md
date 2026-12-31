@@ -18,6 +18,14 @@ For a small first change, try editing the pickup label in `JournalText.pickup`. 
 ./gradlew test --tests '*JournalTextTest' --tests '*DashboardRefreshTest'
 ```
 
+### Follow a Grand Exchange purchase
+
+Start with `onMenuOptionClicked` in the plugin. [OfferTracker](../src/main/java/com/rebuildmode/OfferTracker.java) waits three ticks for existing orders to load before allowing a reservation. A reservation reduces spendable GP. If the expected offer update never arrives, `tick` checks the slot again after ten ticks. [Exchange](../src/main/java/com/rebuildmode/Exchange.java) decides whether the observed fill can debit the wallet and unlock gear. [FinancePanel](../src/main/java/com/rebuildmode/FinancePanel.java) displays the available balance and outstanding holds.
+
+### Write a test
+
+[TestFixtures](../src/test/java/com/rebuildmode/TestFixtures.java) creates a dashboard without a window and supplies defaults for starting runs, observing NPC drops, taking items and comparing saves. Use the full production methods when a test needs different settings, such as a noted item or a partially filled bone sack. See [OfferTrackerTest](../src/test/java/com/rebuildmode/OfferTrackerTest.java) for examples that advance game ticks explicitly.
+
 ## Build and release background
 
 Based on the [official template](https://github.com/runelite/example-plugin/tree/46e14f2c448fab6cbc599df1015b9631dcf1fc52). The unchanged wrapper uses Gradle 8.10. The template's `latest.release` resolved to RuneLite client and API **1.13.10** during release preparation. Recheck resolution before distribution. The macOS developer run task exports `com.apple.eawt` to support RuneLite's full-screen adapter on JDK 21. No client modification or extra runtime dependency is needed.

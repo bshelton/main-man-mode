@@ -22,12 +22,14 @@ final class GearFilter
 		this.magic = magic;
 	}
 
+	/** Convert an equipment slot into the display name used by the filter. */
 	static String label(EquipmentInventorySlot slot)
 	{
 		String name = slot.name();
 		return name.charAt(0) + name.substring(1).toLowerCase(Locale.ROOT);
 	}
 
+	/** Derive slot and combat style flags from equipment stats, falling back to unknown metadata. */
 	static GearFilter of(ItemStats stats)
 	{
 		if (stats == null || stats.getEquipment() == null)
@@ -47,11 +49,13 @@ final class GearFilter
 		return UNKNOWN;
 	}
 
+	/** Check for a positive observed count without requiring the container to have been opened. */
 	private static boolean has(Map<Integer, Long> container, int id)
 	{
 		return container != null && container.getOrDefault(id, 0L) > 0;
 	}
 
+	/** Combine style, slot and possession filters while keeping unknown ownership distinct from absence. */
 	boolean matches(String selected, int style, int ownership, Possessions.Snapshot p, int id)
 	{
 		if (!("All slots".equals(selected) || slot.equals(selected))

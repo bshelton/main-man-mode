@@ -22,6 +22,7 @@ enum ItemAction
 		this.kind = kind;
 	}
 
+	/** Offer the permission and goal actions that make sense for the displayed item. */
 	static List<ItemAction> options(View view, int id)
 	{
 		ItemAction permission = view.unlocked(id) ? LOCK : UNLOCK;
@@ -30,6 +31,7 @@ enum ItemAction
 			: List.of(permission, ADD);
 	}
 
+	/** Recheck permissions before applying a menu choice and reporting a manual change in chat. */
 	void applyFromMenu(Rebuild state, int id, String name, Consumer<String> chat)
 	{
 		// A pickup may have changed the permission while the menu was open.
@@ -44,6 +46,7 @@ enum ItemAction
 		}
 	}
 
+	/** Track a previously unseen item before recording its new goal or unlock action. */
 	void apply(Rebuild state, int id, String name, String note)
 	{
 		if ((this == ADD || this == UNLOCK) && !state.catalog.contains(id))

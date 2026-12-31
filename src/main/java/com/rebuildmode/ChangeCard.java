@@ -34,6 +34,7 @@ final class ChangeCard extends JPanel
 		add(lines, BorderLayout.CENTER);
 	}
 
+	/** Preview how the entered amount would change the spendable balance before confirmation. */
 	static ChangeCard wallet(View view, JTextField amount, boolean increase)
 	{
 		String before = view.gp + " GP";

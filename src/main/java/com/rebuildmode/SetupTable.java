@@ -59,6 +59,7 @@ final class SetupTable extends JTable
 		images(view.images);
 	}
 
+	/** Return the viewport that drives visible-row image requests. */
 	JScrollPane scroll()
 	{
 		JScrollPane scroll = new JScrollPane(this);
@@ -68,6 +69,7 @@ final class SetupTable extends JTable
 		return scroll;
 	}
 
+	/** Schedule the first sprite request after Swing attaches the table to a display. */
 	@Override
 	public void addNotify()
 	{
@@ -75,6 +77,7 @@ final class SetupTable extends JTable
 		schedule();
 	}
 
+	/** Combine repeated viewport changes into a single deferred image request. */
 	private void schedule()
 	{
 		if (!queued)
@@ -91,6 +94,7 @@ final class SetupTable extends JTable
 		}
 	}
 
+	/** Request icons for visible rows and a small margin above and below the viewport. */
 	void requestVisible()
 	{
 		Rectangle area = getVisibleRect();
@@ -104,6 +108,7 @@ final class SetupTable extends JTable
 		request(ids);
 	}
 
+	/** Send missing item IDs to the client thread while avoiding repeated requests. */
 	void request(List<Integer> ids)
 	{
 		List<Integer> missing = new ArrayList<>();
@@ -120,12 +125,14 @@ final class SetupTable extends JTable
 		}
 	}
 
+	/** Accept the updated sprite map and repaint the displayed items. */
 	void images(Map<Integer, AsyncBufferedImage> images)
 	{
 		available = images;
 		repaint();
 	}
 
+	/** Cache a Swing icon for the requested sprite once its image is available. */
 	private ImageIcon icon(int id)
 	{
 		AsyncBufferedImage image = available.get(id);
@@ -140,12 +147,14 @@ final class SetupTable extends JTable
 		});
 	}
 
+	/** Disable editing in the review table even though it shares the selection model. */
 	@Override
 	public boolean isCellEditable(int row, int column)
 	{
 		return editable && super.isCellEditable(row, column);
 	}
 
+	/** Apply item sprites and cell styling as Swing reuses renderers for visible rows. */
 	@Override
 	public Component prepareRenderer(TableCellRenderer renderer, int row, int column)
 	{

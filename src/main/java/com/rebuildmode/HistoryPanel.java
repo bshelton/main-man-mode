@@ -23,6 +23,7 @@ final class HistoryPanel extends JPanel
 	private final JLabel count = new JLabel();
 	private View view;
 
+	/** Bind search and page navigation to the account journal on the Swing thread. */
 	HistoryPanel()
 	{
 		super(new BorderLayout());
@@ -41,6 +42,10 @@ final class HistoryPanel extends JPanel
 		Dashboard.watch(search, () -> showPage(0));
 	}
 
+	/**
+	 * Retain the current page on refresh. A null snapshot clears the previous account's search and
+	 * results.
+	 */
 	void showView(View current)
 	{
 		view = current;
@@ -54,6 +59,7 @@ final class HistoryPanel extends JPanel
 		showPage(page);
 	}
 
+	/** Count matching rows across run boundaries, stopping one match past the requested page. */
 	private void showPage(int index)
 	{
 		if (view == null)

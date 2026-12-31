@@ -16,6 +16,7 @@ final class EventJournal extends AbstractList<Rebuild.Event> implements RandomAc
 	private int size;
 	private List<Rebuild.Event> saved = List.of();
 
+	/** Add an event to the current page, allocating a new page only when necessary. */
 	void append(Rebuild.Event event)
 	{
 		int offset = size % PAGE_SIZE;
@@ -41,6 +42,7 @@ final class EventJournal extends AbstractList<Rebuild.Event> implements RandomAc
 		return pages.get(index / PAGE_SIZE)[index % PAGE_SIZE];
 	}
 
+	/** Share completed pages with readers and copy the open tail so later appends cannot change this view. */
 	List<Rebuild.Event> snapshot()
 	{
 		if (saved.size() != size)

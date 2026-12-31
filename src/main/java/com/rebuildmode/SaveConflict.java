@@ -38,11 +38,13 @@ final class SaveConflict
 		}
 	}
 
+	/** Verify that the local history still matches the version presented for comparison. */
 	boolean sameLocal(Rebuild current)
 	{
 		return current.history.size() == local.history.size() && ProfileSync.compatible(current.history, local.history);
 	}
 
+	/** Describe each candidate in the order expected by the sidebar's selection buttons. */
 	List<String> summaries()
 	{
 		return choices.stream().map(state ->
@@ -67,6 +69,7 @@ final class SaveConflict
 	// the chosen prefix and ONLY the exact snapshots the user agreed to set aside.
 	private static final int SHA256_BASE64_LENGTH = 43;
 
+	/** Identify a specific sequence of journal events when recording a player's choice. */
 	private static String fingerprint(List<Rebuild.Event> events) throws IOException
 	{
 		MessageDigest digest;
@@ -86,6 +89,7 @@ final class SaveConflict
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(digest.digest());
 	}
 
+	/** Record the winning history and the alternatives the player explicitly declined. */
 	String decision(Rebuild winner) throws IOException
 	{
 		Rebuild.require(choices.contains(winner));
@@ -100,6 +104,7 @@ final class SaveConflict
 		return winner.history.size() + ":" + fingerprint(winner.history) + ":" + String.join(":", excluded);
 	}
 
+	/** Reuse a prior choice only when it still accounts for the histories under consideration. */
 	Rebuild accepted(String decision) throws IOException
 	{
 		if (decision == null || decision.length() > ProfileSync.MAX_VALUE)

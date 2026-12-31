@@ -11,16 +11,19 @@ final class Gauntlet
 	private int clicked;
 	private int claimed = -1;
 
+	/** Check whether a chest interaction still awaits reward evidence. */
 	boolean watching()
 	{
 		return chest != null;
 	}
 
+	/** Stop watching the chest after the reward has been recorded. */
 	void recorded()
 	{
 		chest = null;
 	}
 
+	/** Identify instance-only items that must never become permanent rebuild unlocks. */
 	static boolean temporary(int id)
 	{
 		// The permanent crystalline cape sits between the two sets of instance items.
@@ -30,6 +33,7 @@ final class Gauntlet
 			|| id == GAUNTLET_HM_HARPOON_FISHING || id == ECHO_GAUNTLET_CRYSTAL_DAGGER_T3;
 	}
 
+	/** Recognize the supported normal and corrupted reward names reported by Loot Tracker. */
 	static boolean reward(String name)
 	{
 		return NORMAL.equals(name) || CORRUPTED.equals(name) || "Gauntlet".equals(name)
@@ -37,6 +41,7 @@ final class Gauntlet
 			|| "Corrupted Hunllef".equals(name);
 	}
 
+	/** Remember which chest the player approached and restart the claim window. */
 	void click(int object, int tick)
 	{
 		switch (object)
@@ -56,8 +61,7 @@ final class Gauntlet
 		claimed = -1;
 	}
 
-	// A click may only start walking. Wait for the server to clear the reward
-	// and allow the inventory update to arrive one tick later.
+	/** Wait for the reward flag to clear and allow one more tick for the inventory update. */
 	String claim(int tick, boolean available)
 	{
 		if (tick < clicked || tick - clicked > 12 || (claimed >= 0 && tick - claimed > 1))

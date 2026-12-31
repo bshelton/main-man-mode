@@ -30,12 +30,14 @@ final class SnapshotReader
 		this.items = items;
 	}
 
+	/** Discard observed Collection Log items when a setup draft ends. */
 	void clear()
 	{
 		draft = null;
 		logIds.clear();
 	}
 
+	/** Keep observed items isolated to the draft that requested them. */
 	private void useDraft(Object token)
 	{
 		if (draft != token)
@@ -45,6 +47,7 @@ final class SnapshotReader
 		}
 	}
 
+	/** Remember item IDs supplied by the visible Collection Log's search callback. */
 	void observe(ScriptPreFired event, Object token)
 	{
 		if (event.getScriptId() != LOG_SEARCH_ITEM || token == null || event.getScriptEvent() == null)
@@ -68,6 +71,7 @@ final class SnapshotReader
 		}
 	}
 
+	/** Build a preview for one starting source on the client thread and report limits on its coverage. */
 	StartingItems.Result read(Source source, String query, Object token, Set<Integer> catalog)
 	{
 		useDraft(token);
@@ -148,6 +152,7 @@ final class SnapshotReader
 		return new StartingItems.Result(result, "Gear only. Supplies and ammunition are excluded.");
 	}
 
+	/** Check the item form and gear eligibility before adding it to the canonical preview. */
 	private void add(Map<Integer, String> result, int raw, int quantity, int opacity)
 	{
 		if (raw <= 0 || raw >= client.getItemCount()

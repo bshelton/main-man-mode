@@ -19,11 +19,13 @@ final class ReclaimFees
 	private boolean confirmed;
 	private int totalTick = -1;
 
+	/** Start a short window in which a bank payment can be attributed to item recovery. */
 	void clicked(int tick)
 	{
 		clicked = tick;
 	}
 
+	/** Clear pending payment evidence when the player leaves the session. */
 	void reset()
 	{
 		clicked = -1;
@@ -31,6 +33,7 @@ final class ReclaimFees
 		bank = 0;
 	}
 
+	/** Prefer the total death charge and hold a bank-only payment until its purpose is confirmed. */
 	long message(String text, int tick, BooleanSupplier reclaimVisible)
 	{
 		String line = Text.removeTags(text).replace('\u00a0', ' ').trim();
@@ -63,6 +66,7 @@ final class ReclaimFees
 		return 0;
 	}
 
+	/** Return a confirmed fallback payment once or expire an unverified payment. */
 	long poll(int tick)
 	{
 		if (bank == 0 || tick == bankTick || (!confirmed && tick >= bankTick && tick - bankTick <= 3))
@@ -74,6 +78,7 @@ final class ReclaimFees
 		return fee;
 	}
 
+	/** Parse a supported fee message and ignore invalid or out-of-range amounts. */
 	private static long amount(Pattern format, String line)
 	{
 		Matcher match = format.matcher(line);

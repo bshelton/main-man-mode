@@ -153,6 +153,7 @@ final class RunSetup extends JPanel
 		}
 	}
 
+	/** Create a rule selector that updates the wallet controls when the player changes modes. */
 	private JRadioButton mode(String name, String description, boolean initial)
 	{
 		JRadioButton button = new JRadioButton("<html><b>" + name + "</b><br>" + description + "</html>");
@@ -170,6 +171,7 @@ final class RunSetup extends JPanel
 		return button;
 	}
 
+	/** Highlight the selected rule and restore the inactive style on the other choice. */
 	private void styleMode(JRadioButton button)
 	{
 		boolean active = button.isSelected();
@@ -186,6 +188,7 @@ final class RunSetup extends JPanel
 		}
 	}
 
+	/** Create a dashboard label with the requested text size and foreground color. */
 	static JLabel label(String text, int size, Color color)
 	{
 		JLabel result = new JLabel(text);
@@ -194,6 +197,7 @@ final class RunSetup extends JPanel
 		return result;
 	}
 
+	/** Create a panel with the setup screen's background and supplied layout. */
 	private static JPanel panel(java.awt.LayoutManager layout)
 	{
 		JPanel panel = new JPanel(layout);
@@ -201,11 +205,13 @@ final class RunSetup extends JPanel
 		return panel;
 	}
 
+	/** Arrange related setup controls from left to right. */
 	private static JPanel row()
 	{
 		return panel(new FlowLayout(FlowLayout.LEFT, 5, 0));
 	}
 
+	/** Group controls on a padded surface within the setup window. */
 	private static JPanel section()
 	{
 		JPanel section = new JPanel(new BorderLayout(0, 12));
@@ -214,6 +220,7 @@ final class RunSetup extends JPanel
 		return section;
 	}
 
+	/** Reserve a fixed gap between groups of controls. */
 	private static JComponent space(int height)
 	{
 		JPanel gap = panel(null);
@@ -222,6 +229,7 @@ final class RunSetup extends JPanel
 		return gap;
 	}
 
+	/** Build the starting wallet and selection summary beside the item list. */
 	private JPanel settings()
 	{
 		JPanel side = section();
@@ -266,6 +274,7 @@ final class RunSetup extends JPanel
 		return side;
 	}
 
+	/** Show the expanded GP amount or an input hint when the allowance is invalid. */
 	private void showGP()
 	{
 		try
@@ -280,6 +289,7 @@ final class RunSetup extends JPanel
 		}
 	}
 
+	/** Apply newly loaded sprites to the current draft and any open review table. */
 	void updateImages(View next)
 	{
 		boolean changed = next.images != view.images;
@@ -296,12 +306,14 @@ final class RunSetup extends JPanel
 		}
 	}
 
+	/** Return the selected import source or null when browsing the combined selection. */
 	private Source source()
 	{
 		int index = sources.getSelectedIndex();
 		return index < Source.values().length ? Source.values()[index] : null;
 	}
 
+	/** Request a fresh source preview and refresh the draft when the result arrives. */
 	private void read()
 	{
 		Source target = source();
@@ -327,6 +339,10 @@ final class RunSetup extends JPanel
 		});
 	}
 
+	/**
+	 * Rebuild the visible rows from the selected source and filter while preserving choices in other
+	 * sources.
+	 */
 	private void refresh()
 	{
 		Source source = source();
@@ -360,6 +376,7 @@ final class RunSetup extends JPanel
 		refreshSprites(selected);
 	}
 
+	/** Refresh the selected-item summary and request missing icons through the view. */
 	private void refreshSprites(List<Choice> selected)
 	{
 		selectedSprites.removeAll();
@@ -398,6 +415,7 @@ final class RunSetup extends JPanel
 		selectedSprites.repaint();
 	}
 
+	/** Apply a bulk choice only to rows currently visible under the filter. */
 	private void selectShown(boolean include)
 	{
 		for (Choice item : rows.visible)
@@ -407,6 +425,7 @@ final class RunSetup extends JPanel
 		refresh();
 	}
 
+	/** Parse a whole GP amount or a decimal with a suffix, rejecting fractional GP and overflow. */
 	static long parseGP(String text)
 	{
 		String input = text.trim().toLowerCase(Locale.ROOT);
@@ -430,6 +449,7 @@ final class RunSetup extends JPanel
 		}
 	}
 
+	/** Validate the allowance and review the selected items before submitting the new run. */
 	private void startRun()
 	{
 		String rule = rules.getSelection().getActionCommand();
@@ -468,6 +488,7 @@ final class RunSetup extends JPanel
 		reviewTable = null;
 	}
 
+	/** Dismiss the setup window and release its draft. */
 	private void close()
 	{
 		var window = javax.swing.SwingUtilities.getWindowAncestor(this);
@@ -499,6 +520,7 @@ final class RunSetup extends JPanel
 			}
 		}
 
+		/** Apply a checkbox change to the shared selection so it follows the item between sources. */
 		public void setValueAt(Object value, int row, int column)
 		{
 			selection.select(visible.get(row), Boolean.TRUE.equals(value));

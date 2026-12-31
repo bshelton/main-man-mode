@@ -15,39 +15,44 @@ final class ItemDisplayCache
 	private final Map<Integer, String> names = new HashMap<>();
 	private final Map<Integer, AsyncBufferedImage> images = new HashMap<>();
 
+	/** Use RuneLite's item manager for lookups performed on the client thread. */
 	ItemDisplayCache(ItemManager items)
 	{
 		this.items = items;
 	}
 
-	// Within a run the maps only grow, so an unchanged size means View can reuse its copy.
+	/** Reuse a snapshot from this run when its name count matches. Entries only grow during a run. */
 	Map<Integer, String> namesFor(View previous)
 	{
 		return previous != null && previous.names.size() == names.size() ? previous.names : names;
 	}
 
+	/** Reuse the same run's immutable sprite map until another image is requested. */
 	Map<Integer, AsyncBufferedImage> imagesFor(View previous)
 	{
 		return previous != null && previous.images.size() == images.size() ? previous.images : images;
 	}
 
+	/** Forget names and sprites when the account changes. */
 	void clearProfile()
 	{
 		names.clear();
 		clearRun();
 	}
 
+	/** Release sprites while retaining names needed by the account's archived history. */
 	void clearRun()
 	{
-		// Archived runs still need their item names in History. Sprites can be requested again.
 		images.clear();
 	}
 
+	/** Resolve a name once per profile for reuse in later snapshots. */
 	private void loadName(int id)
 	{
 		names.computeIfAbsent(id, i -> items.getItemComposition(i).getMembersName());
 	}
 
+	/** Request a sprite once and let Swing observe it as it loads. */
 	AsyncBufferedImage image(int id)
 	{
 		return images.computeIfAbsent(id, items::getImage);
@@ -65,6 +70,7 @@ final class ItemDisplayCache
 		return images.size() > before;
 	}
 
+	/** Resolve catalog names and gear filters, then preload starter sprites and the active goal. */
 	void prepare(Rebuild state, LootSession loot, View previous)
 	{
 		images.computeIfAbsent(ItemID.COINS, i -> items.getImage(i, 10000, false));
@@ -91,6 +97,7 @@ final class ItemDisplayCache
 		prepareLootNames(state, previous);
 	}
 
+	/** Scan pending and collected loot on login. Later snapshots only need newly observed drops. */
 	private void prepareLootNames(Rebuild state, View previous)
 	{
 		if (previous == null)

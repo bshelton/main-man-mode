@@ -32,28 +32,33 @@ enum Chest
 		this.rewards = rewards;
 	}
 
+	/** Resolve a negative goal key to its chest definition, returning null for an ordinary item. */
 	static Chest goal(int key)
 	{
 		return key == BARROWS.key ? BARROWS : key == MOONS.key ? MOONS : null;
 	}
 
+	/** Match the exact reward source name reported by Loot Tracker. */
 	static Chest source(String name)
 	{
 		return BARROWS.event.equals(name) ? BARROWS : MOONS.event.equals(name) ? MOONS : null;
 	}
 
+	/** Use the first selected reward as the chest icon and preserve ordinary item IDs. */
 	static int sprite(int key, long choices)
 	{
 		Chest chest = goal(key);
 		return chest == null ? key : chest.rewards.get(Long.numberOfTrailingZeros(choices));
 	}
 
+	/** Check the bit assigned to this reward in the saved selection. */
 	boolean selected(long mask, int id)
 	{
 		int index = rewards.indexOf(id);
 		return index >= 0 && (mask & (1L << index)) != 0;
 	}
 
+	/** Record the selected pieces before switching the active grind to this chest. */
 	void start(Rebuild state, long mask)
 	{
 		state.apply(Rebuild.Event.action(Rebuild.Kind.CHEST_GOAL, key, mask, "", title));

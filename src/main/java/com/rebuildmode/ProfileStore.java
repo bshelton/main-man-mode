@@ -19,6 +19,7 @@ final class ProfileStore
 {
 	private static final int VERSION = 1;
 
+	/** Load optional drop data without making journal access depend on the drop table. */
 	private static Rebuild newState()
 	{
 		try
@@ -39,17 +40,20 @@ final class ProfileStore
 	{
 		private final AtomicReference<List<Rebuild.Event>> latest = new AtomicReference<>();
 
+		/** Replace the pending snapshot and return true only when a new writer needs to be scheduled. */
 		boolean offer(List<Rebuild.Event> events)
 		{
 			return latest.getAndSet(events) == null;
 		}
 
+		/** Take the latest full snapshot, leaving the queue open for the next save. */
 		List<Rebuild.Event> claim()
 		{
 			return latest.getAndSet(null);
 		}
 	}
 
+	/** Validate the schema and profile, then replay each event in order to reconstruct the run. */
 	static Rebuild decode(Reader input, String key) throws IOException
 	{
 		JsonReader in = new JsonReader(input);
@@ -74,6 +78,7 @@ final class ProfileStore
 		return state;
 	}
 
+	/** Write a complete profile journal in the field order expected by decode. */
 	static void encode(Writer output, String key, List<Rebuild.Event> events) throws IOException
 	{
 		JsonWriter out = new JsonWriter(output);
@@ -87,6 +92,7 @@ final class ProfileStore
 		out.flush();
 	}
 
+	/** Start fresh only if both the journal and its backup are absent. Preserve the first valid local copy. */
 	static Rebuild load(Filepath dir, String key) throws IOException
 	{
 		Filepath file = dir.joinSegment(key + ".json");
@@ -107,6 +113,7 @@ final class ProfileStore
 		}
 	}
 
+	/** Preserve a separate copy of a conflicting history before replacing the active save. */
 	static void archive(Filepath dir, String key, List<Rebuild.Event> events) throws IOException
 	{
 		Filepath file = dir.joinSegment(key + ".conflict-" + UUID.randomUUID() + ".json");
@@ -116,6 +123,7 @@ final class ProfileStore
 		}
 	}
 
+	/** Write a temporary journal and retain the previous local file as a backup during replacement. */
 	static void save(Filepath dir, String key, List<Rebuild.Event> events) throws IOException
 	{
 		dir.createDirectories();

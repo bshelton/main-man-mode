@@ -10,6 +10,7 @@ final class Reward
 	final int reference;
 	final String label;
 
+	/** Record a reviewed reward only if the run is active and no earlier permission decision exists. */
 	void grant(Rebuild state)
 	{
 		if (state.run > 0 && !state.permissions.containsKey(id))

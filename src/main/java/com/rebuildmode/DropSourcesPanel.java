@@ -26,6 +26,7 @@ final class DropSourcesPanel extends JPanel
 	private final Rates rates = new Rates();
 	private final JTable table = new JTable(rates)
 	{
+		/** Resolve the tooltip for the specific row under the pointer. */
 		@Override
 		public String getToolTipText(java.awt.event.MouseEvent event)
 		{
@@ -87,6 +88,7 @@ final class DropSourcesPanel extends JPanel
 		});
 	}
 
+	/** Start one background read of the bundled table and ignore results after the panel is released. */
 	void load()
 	{
 		if (data != null || worker != null)
@@ -123,6 +125,7 @@ final class DropSourcesPanel extends JPanel
 		worker.execute();
 	}
 
+	/** Detach the active loader and clear the browser's data when the window closes. */
 	void release()
 	{
 		if (worker != null)
@@ -138,6 +141,7 @@ final class DropSourcesPanel extends JPanel
 		showItem(null);
 	}
 
+	/** Install the loaded drop table and apply any item selection requested while loading. */
 	void populate(DropSources data)
 	{
 		this.data = data;
@@ -150,6 +154,7 @@ final class DropSourcesPanel extends JPanel
 		}
 	}
 
+	/** Open a specific item from another tab, deferring the selection if data is still loading. */
 	void select(int id, String name)
 	{
 		if (data == null)
@@ -169,6 +174,7 @@ final class DropSourcesPanel extends JPanel
 		items.setSelectedValue(item, true);
 	}
 
+	/** Refresh the result list from the current search field. */
 	private void filter()
 	{
 		requested = null;
@@ -189,6 +195,7 @@ final class DropSourcesPanel extends JPanel
 		}
 	}
 
+	/** Populate the rates table and item details for the selected drop. */
 	private void showItem(DropSources.Item item)
 	{
 		selectedId = item == null ? 0 : item.id;

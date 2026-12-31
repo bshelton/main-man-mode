@@ -80,6 +80,7 @@ enum DiaryReward
 		this.pairs = pairs;
 	}
 
+	/** Find the highest completed diary tiers for review without assuming the player claimed the items. */
 	static List<Reward> scan(IntUnaryOperator read)
 	{
 		List<Reward> results = new ArrayList<>();

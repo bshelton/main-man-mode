@@ -39,6 +39,7 @@ final class SupplyTracker
 		this.items = items;
 	}
 
+	/** Identify the rune pouch variables that can affect supply counts. */
 	static boolean pouchChanged(int varbit)
 	{
 		for (int i = 0; i < TYPES.length; i++)
@@ -51,18 +52,21 @@ final class SupplyTracker
 		return false;
 	}
 
+	/** Schedule a supply comparison and remember whether this tick included an item transfer. */
 	void changed(boolean moving)
 	{
 		dirty = true;
 		transfer |= moving;
 	}
 
+	/** Mark the inventory change as a death so missing items are not billed as supplies. */
 	void death()
 	{
 		suppressUntil = client.getTickCount() + 8;
 		changed(true);
 	}
 
+	/** Suppress supply charges for items intentionally dropped by the player. */
 	void dropping()
 	{
 		// Dropping a small stack during combat must not look like a cast.
@@ -70,12 +74,14 @@ final class SupplyTracker
 		changed(true);
 	}
 
+	/** Remember the ammunition slot for the next comparison of equipped and carried supplies. */
 	void worn(Item item)
 	{
 		ammo = item != null && item.getId() > 0 && items.getItemComposition(item.getId()).isStackable()
 			? items.canonicalize(item.getId()) : 0;
 	}
 
+	/** Associate a food or drink click with a unit cost while waiting for a quantity change. */
 	void consume(SessionProfit profit, int raw, boolean drink)
 	{
 		if (raw <= 0 || raw >= client.getItemCount() || items.getItemComposition(raw).getNote() != -1)
@@ -87,6 +93,7 @@ final class SupplyTracker
 		profit.click(id, drink ? SessionProfit.Cost.DRINK : SessionProfit.Cost.FOOD, price, client.getTickCount());
 	}
 
+	/** Prefer a four-dose price when available and otherwise use the current potion's dose count. */
 	private long drinkPrice(int id)
 	{
 		String name = items.getItemComposition(id).getMembersName();
@@ -111,11 +118,13 @@ final class SupplyTracker
 		return perDose(items.getItemPrice(id), Integer.parseInt(doses.group(1)));
 	}
 
+	/** Round a priced potion to at least one GP per dose and preserve unknown prices as zero. */
 	static long perDose(long price, int doses)
 	{
 		return price <= 0 ? 0 : Math.max(1, Math.round((double) price / doses));
 	}
 
+	/** Read changed supplies together at tick end and report whether the session breakdown changed. */
 	boolean flush(Possessions possessions, Rebuild state)
 	{
 		if (!dirty)
@@ -174,6 +183,7 @@ final class SupplyTracker
 		return possessions.profit.postCosts(state, before);
 	}
 
+	/** Treat only a present, unhidden interface as open. */
 	private boolean visible(int component)
 	{
 		var widget = client.getWidget(component);

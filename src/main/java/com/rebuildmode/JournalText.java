@@ -13,34 +13,38 @@ final class JournalText
 
 	private JournalText() {}
 
+	/** Format the event timestamp in the player's system time zone. */
 	static String date(Rebuild.Event event)
 	{
 		return DATE.format(Instant.ofEpochMilli(event.time));
 	}
 
-	// Purchases store a positive price. Other wallet events already carry their sign.
+	/** Convert a stored purchase price to a debit. Other wallet events already carry their sign. */
 	static long signedAmount(Rebuild.Event event)
 	{
 		return event.kind == GE_BUY ? -event.amount : event.amount;
 	}
 
+	/** Format a wallet change with an explicit sign and thousands separators. */
 	static String gp(Rebuild.Event event)
 	{
 		return String.format("%+,d GP", signedAmount(event));
 	}
 
+	/** For PICKUP_VALUE, raw stores the quantity because amount holds the total GP value. */
 	static String pickup(View view, Rebuild.Event event)
 	{
-		// PICKUP_VALUE stores quantity in raw because amount holds the total GP value.
 		return view.name(event.id) + " × " + event.raw;
 	}
 
+	/** Build the searchable History row, including its run number and a single trailing newline. */
 	static String line(View view, int run, Rebuild.Event event)
 	{
 		return "Run " + run + "    " + date(event) + "    " + action(event) + "    "
 			+ details(view, event) + "    " + event.note.replace('•', '|') + "\n";
 	}
 
+	/** Translate shared journal kinds into the specific action the player took. */
 	private static String action(Rebuild.Event event)
 	{
 		if (Rebuild.reclaim(event))
@@ -65,6 +69,7 @@ final class JournalText
 		return event.kind.name();
 	}
 
+	/** Interpret the ID, raw value and amount according to the event kind before displaying them. */
 	private static String details(View view, Rebuild.Event event)
 	{
 		int id = event.id;
