@@ -77,7 +77,7 @@ public class DashboardTest
 			assertFalse(tabs.isEnabledAt(0));
 			assertTrue(find(dashboard, JButton.class).stream().anyMatch(b -> "Start run".equals(b.getText()) && b.isVisible()));
 			assertFalse(find(dashboard, JButton.class).stream().anyMatch(b -> "Clear run".equals(b.getText()) && b.isVisible()));
-			assertTrue(find(dashboard, javax.swing.JTextArea.class).stream().anyMatch(t -> t.getText().contains("Run 1") && t.getText().contains("CLEAR")));
+			assertTrue(find(dashboard, JLabel.class).stream().anyMatch(t -> "Run cleared".equals(t.getText())));
 		});
 	}
 

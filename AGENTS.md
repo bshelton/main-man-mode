@@ -69,6 +69,8 @@
 
 ## Testing
 
+For visual changes, render the affected UI offscreen with sample data and show the user screenshots for verification. Label previews as sample data. Never capture or control the live game client.
+
 You cannot verify plugin behavior yourself. Even if you have screen-capture or computer-use tools available, **do not use them to interact with RuneScape** — automating game input violates Jagex's third-party client guidelines and will get the user's account banned. Only the user can confirm a plugin works in-game.
 
 After completing a task, do not declare it done. Instead:

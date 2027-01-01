@@ -10,7 +10,9 @@ Switching computers? [Check how to sync an existing run](../README.md#continue-o
 2. Click **Start run**. A run is one rebuild attempt with no time limit. Enter your starting GP (default 0). Choose any starting permissions using the steps below. Select **Start run**. If you already have a run, confirm that you want to archive it. Starting another run archives the previous history and starts fresh. Your bank and RuneLite loot history stay intact.
 3. Search **Equipment** or use **Track another item**. Name lookup uses RuneLite's priced item list and shows up to 40 results. Use a numeric item ID for other items. Tracking an item leaves it locked. Use the card to add a goal, select a current grind, or confirm a manual unlock or re-lock with an optional note.
 4. **Loot** shows matched pickups from the run and session estimates for drops and pickups. Leaving items behind requires no action.
-5. Open **Finances** for the wallet, savings and GE transactions. **History** searches every run, newest first. Use **Older** and **Newer** to browse 100 matches per page.
+5. Open **Finances** for the wallet, savings and GE transactions. **History** shows events across all runs, newest first. Search by item, ID, source, date or action. Use **Older** and **Newer** to browse 100 matches per page.
+
+   **Latest Collections** shows the latest run’s last ten confirmed pickups in receipt order, with the newest on the right. Hover over an item for its quantity, source, time and recorded GP. Repeat pickups keep separate slots. Observed loot only appears in the strip after collection. Searching the journal leaves the strip unchanged.
 6. Use RuneLite's normal Alt-drag controls to move the overlay. Toggle it in the sidebar or enable compact mode in plugin settings. Close the dashboard independently of the game.
 
 ## Goals and grinds

@@ -7,7 +7,6 @@ import javax.swing.JLabel;
 import javax.swing.JComboBox;
 import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import net.runelite.api.gameval.ItemID;
@@ -204,15 +203,15 @@ public class DashboardRefreshTest
 			Dashboard dashboard = TestFixtures.dashboard();
 			dashboard.update(view(), "");
 			JTabbedPane tabs = find(dashboard, JTabbedPane.class).get(0);
-			JTextArea history = find((JPanel) tabs.getComponentAt(4), JTextArea.class).get(0);
-			assertTrue(history.getText().isEmpty());
+			HistoryPanel history = (HistoryPanel) tabs.getComponentAt(4);
+			assertFalse(labels(history).contains("Boss 109"));
 			tabs.setSelectedIndex(4);
-			assertEquals(100, history.getText().lines().count());
+			assertEquals(100, find(history, JLabel.class).stream().filter(l -> l.getText().startsWith("Loot observed")).count());
 			find(dashboard, JButton.class).stream().filter(b -> "Older".equals(b.getText())).findFirst().get().doClick(0);
-			assertTrue(history.getText().contains("Old credit"));
+			assertTrue(labels(history).contains("Old credit"));
 			find((JPanel) tabs.getComponentAt(4), JTextField.class).get(0).setText("old credit");
-			assertTrue(history.getText().startsWith("Run 1"));
-			assertEquals(1, history.getText().lines().count());
+			assertTrue(labels(history).contains("Run 1"));
+			assertEquals(1, find(history, JLabel.class).stream().filter(l -> l.getText().startsWith("Run ")).count());
 			state.apply(Rebuild.Event.action(ADJUST_GP, 0, 77, "", "Fresh credit"));
 			dashboard.update(view(), "");
 			tabs.setSelectedIndex(2);
@@ -220,7 +219,7 @@ public class DashboardRefreshTest
 			assertTrue(ledger.contains("Fresh credit"));
 			assertFalse(ledger.contains("Old credit"));
 			dashboard.update(null, "Logged out");
-			assertFalse(history.getText().contains("Old credit"));
+			assertFalse(labels(history).contains("Old credit"));
 		});
 	}
 }

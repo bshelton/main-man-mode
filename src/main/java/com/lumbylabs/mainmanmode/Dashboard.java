@@ -379,7 +379,7 @@ final class Dashboard extends JPanel
 			|| !view.permissions.equals(previous.permissions) || !view.catalog.equals(previous.catalog);
 		stale[2] |= imagesChanged || moneyChanged || previous.reserved != view.reserved;
 		stale[3] |= imagesChanged || view.grind != previous.grind || previous.balance != view.balance || !view.queue.equals(previous.queue);
-		stale[4] |= journalChanged;
+		stale[4] |= journalChanged || imagesChanged;
 		tabs.setToolTipTextAt(2, ready && !view.wallet ? "This legacy run has no wallet or savings." : null);
 		tabs.setTitleAt(3, ready ? "Goals (" + view.goals.size() + ")" : "Goals");
 		renderSelected();
