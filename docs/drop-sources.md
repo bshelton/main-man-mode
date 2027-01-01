@@ -8,7 +8,7 @@ The index omits entries with assumed or invalid odds and conditional weights wit
 
 ## Attribution
 
-The [bundled drop data](../src/main/resources/com/rebuildmode/drop-sources.tsv) is adapted from [Old School RuneScape Wiki contributors](https://oldschool.runescape.wiki/w/RuneScape:Drop_Rate_Project) via [OSRSReboxed's NPC drop tables](https://github.com/RSPSApp/osrsreboxed-db/blob/98d504025a65b37a2373d37c48fb593b2060c774/docs/drops-json/npc-drops.json). The data is distributed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Changes include reindexing by item, filtering, deduplication, reducing fractions and labeling variants. The plugin code remains BSD-2-Clause.
+The [bundled drop data](../src/main/resources/com/lumbylabs/mainmanmode/drop-sources.tsv) is adapted from [Old School RuneScape Wiki contributors](https://oldschool.runescape.wiki/w/RuneScape:Drop_Rate_Project) via [OSRSReboxed's NPC drop tables](https://github.com/RSPSApp/osrsreboxed-db/blob/98d504025a65b37a2373d37c48fb593b2060c774/docs/drops-json/npc-drops.json). The data is distributed under [CC BY-NC-SA 3.0](https://creativecommons.org/licenses/by-nc-sa/3.0/). Changes include reindexing by item, filtering, deduplication, reducing fractions and labeling variants. The plugin code remains BSD-2-Clause.
 
 ## Maintenance
 

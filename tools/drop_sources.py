@@ -7,7 +7,7 @@ import re
 import sys
 
 data = json.loads(Path(sys.argv[1]).read_text(encoding="utf8"))
-output = Path(__file__).resolve().parents[1] / "src/main/resources/com/rebuildmode/drop-sources.tsv"
+output = Path(__file__).resolve().parents[1] / "src/main/resources/com/lumbylabs/mainmanmode/drop-sources.tsv"
 items = defaultdict(set)
 names = {}
 for table in data["tables"].values():
