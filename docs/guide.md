@@ -1,23 +1,23 @@
-# Rebuild Mode player guide
+# Main Man Mode player guide
 
-Rebuild Mode tracks item permissions on an existing account. Choose a PvM wallet or Bronzeman-style item unlocks. A run begins with only the starting items you select.
+Main Man Mode tracks item permissions on an existing account. Your loot profits fund gear upgrades on the Grand Exchange. A run begins with only the starting items you select.
 
 Switching computers? [Check how to sync an existing run](../README.md#continue-on-another-computer) before starting a new one.
 
 ## Getting started
 
 1. Log in, select the gold lock with a green arrow in the RuneLite toolbar and click **Open dashboard**. Enable RuneLite's **Loot Tracker** if you want NPC drop observations.
-2. Click **Start run**. A run is one rebuild attempt with no time limit. Choose a rule and, for PvM, starting GP (default 0). Choose any starting permissions using the steps below. Select **Start run**. If you already have a run, confirm that you want to archive it. Starting another run archives the previous history and starts fresh. Your bank and RuneLite loot history stay intact.
+2. Click **Start run**. A run is one rebuild attempt with no time limit. Enter your starting GP (default 0). Choose any starting permissions using the steps below. Select **Start run**. If you already have a run, confirm that you want to archive it. Starting another run archives the previous history and starts fresh. Your bank and RuneLite loot history stay intact.
 3. Search **Equipment** or use **Track another item**. Name lookup uses RuneLite's priced item list and shows up to 40 results. Use a numeric item ID for other items. Tracking an item leaves it locked. Use the card to add a goal, select a current grind, or confirm a manual unlock or re-lock with an optional note.
 4. **Loot** shows matched pickups from the run and session estimates for drops and pickups. Leaving items behind requires no action.
-5. In **PvM rebuild**, open **Finances** for the wallet, savings and GE transactions. **History** searches every run, newest first. Use **Older** and **Newer** to browse 100 matches per page.
+5. Open **Finances** for the wallet, savings and GE transactions. **History** searches every run, newest first. Use **Older** and **Newer** to browse 100 matches per page.
 6. Use RuneLite's normal Alt-drag controls to move the overlay. Toggle it in the sidebar or enable compact mode in plugin settings. Close the dashboard independently of the game.
 
 ## Goals and grinds
 
 A goal is an item you want. Start a grind to track that goal in game. The progress overlay appears only for the active grind and disappears on pause, removal or completion. It shows progress toward your KC or available GP target. It shows grind KC from zero, including when you set a GP target. Both overlay sizes show **Kills/hr** for the current session. The rate uses matching kills and logged-in time with the grind selected, including idle time. Pausing stops the clock. The rate resets with the session and can fluctuate early on. Compact mode hides session KC and loot. Unlock banners work independently.
 
-1. Choose **Add goal** on an equipment card or from an item's **Rebuild Mode** menu. Open **Goals** to prioritize, start, pause or complete it. Starting a different grind pauses the previous one.
+1. Choose **Add goal** on an equipment card or from an item's **Main Man Mode** menu. Open **Goals** to prioritize, start, pause or complete it. Starting a different grind pauses the previous one.
 2. **Edit goal** lets you select a listed drop source, type an exact in-game name or leave it blank. A blank field tracks loot from all activities and KC from all listed sources for the goal item. Set an optional KC target or an eligible GP balance target. The progress bar measures that target. Check **Complete when unlocked** to close the goal when permission is granted, including a manual grant. Leave it off to decide when to finish.
 3. The session and since-start rows show observed kills, loot events, estimated value and active time. **Reset session** starts fresh counters for that goal only. Logout and plugin reload also reset session counters. Completed goals keep their totals even if you start another goal for the same item.
 4. **Observed KC** counts increasing kill count messages and NPC loot events only for NPCs listed under **Drop sources** for the goal item. A Vyrewatch Sentinel counts toward a Blood shard even if it drops something else. A Shellbane Gryphon contributes loot but no Blood shard KC. Missing sources and unlisted names show **KC unavailable** when selected. The [offline table](drop-sources.md) covers direct drops and may omit indirect or conditional sources. Enable **Loot Tracker** for NPCs without chat KC. Each eligible NPC loot event counts once regardless of stack count. A matching chat message within five seconds counts toward the same kill. A message at 1,200 adds only one observed kill. Kills with neither signal are missed, and delayed or differently named messages can double-count. Earlier loot history is unchanged. Activity filtering uses exact names after normalizing case and spacing. Changing the selected activity refilters the observations collected while the goal was active.
@@ -37,15 +37,15 @@ Combine text, unlock status, goal, slot, style and ownership filters on **Equipm
 
 ## Unlock notifications
 
-A new permission shows a four-second **Item unlocked** banner at the top of the game with the item sprite, name and source. A confirmed pickup shows the NPC, a quest grant shows the quest, and a funded purchase shows the actual GP paid for that fill. Batch quest grants share one notification. Starting items, login, previously unlocked items and unconfirmed drops do not trigger the banner. Toggle **Rebuild Mode → Unlock notifications** independently of the progress overlay.
+A new permission shows a four-second **Item unlocked** banner at the top of the game with the item sprite, name and source. A confirmed pickup shows the NPC, a quest grant shows the quest, and a funded purchase shows the actual GP paid for that fill. Batch quest grants share one notification. Starting items, login, previously unlocked items and unconfirmed drops do not trigger the banner. Toggle **Main Man Mode → Unlock notifications** independently of the progress overlay.
 
 ## Gear markers and ownership
 
 Locked gear has a red lock. Unlocked gear keeps its original sprite. A gold border identifies goals in either state. Bank, inventory and equipment markers have independent switches in RuneLite settings.
 
-During a run, right-click an item in the bank, inventory or equipment tab and open **Rebuild Mode**. **Add goal** tracks a new item without unlocking it. Existing goals have options to set or pause the current grind and remove the goal. **Unlock manually** and **Re-lock** take effect immediately, record the change in History and confirm it in game chat. To add an optional note, use the dashboard instead. The submenu only edits your rebuild history, which can sync through RuneLite.
+During a run, right-click an item in the bank, inventory or equipment tab and open **Main Man Mode**. **Add goal** tracks a new item without unlocking it. Existing goals have options to set or pause the current grind and remove the goal. **Unlock manually** and **Re-lock** take effect immediately, record the change in History and confirm it in game chat. To add an optional note, use the dashboard instead. The submenu only edits your rebuild history, which can sync through RuneLite.
 
-In RuneLite settings under **Rebuild Mode**, **Block locked gear** is off by default. Enable it to cancel recognized Wear, Wield and Equip clicks on locked gear during a loaded run. The guard uses the GE gear classification, including items outside the dashboard and excluding ammunition. Withdrawals, deposits, equipment removal and gear already worn are unaffected. **Warn on locked equipment** separately reports newly observed locked equipment with a 15-tick cooldown for the same item.
+In RuneLite settings under **Main Man Mode**, **Block locked gear** is off by default. Enable it to cancel recognized Wear, Wield and Equip clicks on locked gear during a loaded run. The guard uses the GE gear classification, including items outside the dashboard and excluding ammunition. Withdrawals, deposits, equipment removal and gear already worn are unaffected. **Warn on locked equipment** separately reports newly observed locked equipment with a 15-tick cooldown for the same item.
 
 This opt-in guard uses [MenuOptionClicked.consume](https://static.runelite.net/runelite-api/apidocs/net/runelite/api/events/MenuOptionClicked.html) on standard inventory, bank and equipment widget actions. Unidentified items, other action names, other interfaces and other clients can bypass it.
 
@@ -53,26 +53,26 @@ Equipment cards show last-observed inventory, worn and bank quantities for this 
 
 ## Automatic loot tracking
 
-1. Enable RuneLite’s **Loot Tracker** for NPC drops. **Loot** shows the estimated value dropped and picked up since login or plugin restart. For example, 2m dropped and 1m picked up means you collected items worth roughly 1m. Only matched pickups fund the PvM wallet.
+1. Enable RuneLite’s **Loot Tracker** for NPC drops. **Loot** shows the estimated value dropped and picked up since login or plugin restart. For example, 2m dropped and 1m picked up means you collected items worth roughly 1m. Only matched pickups fund the wallet.
 2. With **Auto-confirm pickups** enabled, a **Take** click and a matching inventory gain within 8 ticks count up to the observed quantity of that exact item variant from the previous 200 ticks. Repeated stacks are matched newest first. Only the amount received counts. An unrelated identical stack can be mistaken for a pickup. Missing events, partial stacks taken later and items sent directly to storage can be missed.
 3. There is no drop confirmation queue. Earlier history stays intact and old unconfirmed drops receive no retroactive credit. A missed unlock can be corrected through the right-click menu.
-4. Search **Loot** by item, ID or source. Each new PvM pickup shows its wallet credit. Unpriced loot still unlocks gear but adds no GP.
+4. Search **Loot** by item, ID or source. Each new pickup shows its wallet credit. Unpriced loot still unlocks gear but adds no GP.
 
 Coin stacks count at face value. For other items the plugin uses RuneLite’s unit price when the drop was observed, multiplied by the quantity you picked up. Later price changes and GE sales have no effect. Historical pickups retain their original treatment. Use the updated version on all computers before playing.
 
 ## Achievement diary gear
 
-During setup, choose **Achievement diaries → Scan** and select your starting gear. In an active run, use **Equipment → Scan diary rewards**. Review the item sprites and tiers, uncheck anything you have not claimed and confirm. Both modes support this import.
+During setup, choose **Achievement diaries → Scan** and select your starting gear. In an active run, use **Equipment → Scan diary rewards**. Review the item sprites and tiers, uncheck anything you have not claimed and confirm.
 
 The scan offers the highest completed tier in each of the 12 regions, including Karamja gloves and Rada’s blessing. It reads completion flags on demand. It cannot verify ownership. It skips existing decisions in the current run, including manual re-locks. Each confirmed unlock records DIARY_REWARD in History without adding GP or loot. Lamps, other utility rewards and the purchasable diary cape are excluded.
 
 ## Quest rewards in an active run
 
-Open **Equipment → Scan quest rewards**. The client checks 17 quests via [Quest.getState](https://github.com/runelite/runelite/blob/master/runelite-api/src/main/java/net/runelite/api/Quest.java) on the client thread. The preview preselects new rewards and shows native sprites and quest names. Uncheck any exceptions and confirm once. Scans are on demand, including after starting a run. Both modes allow this explicit import. It grants permission without adding GP or loot, skips existing decisions including re-locks, and records QUEST_REWARD in History.
+Open **Equipment → Scan quest rewards**. The client checks 17 quests via [Quest.getState](https://github.com/runelite/runelite/blob/master/runelite-api/src/main/java/net/runelite/api/Quest.java) on the client thread. The preview preselects new rewards and shows native sprites and quest names. Uncheck any exceptions and confirm once. Scans are on demand, including after starting a run. It grants permission without adding GP or loot, skips existing decisions including re-locks, and records QUEST_REWARD in History.
 
-The initial [reward mapping](../src/main/java/com/rebuildmode/QuestReward.java) covers 18 items, including Sunspear and Hallowed flail from [The Blood Moon Rises](https://oldschool.runescape.wiki/w/The_Blood_Moon_Rises). It uses a curated subset of [quest item rewards](https://oldschool.runescape.wiki/w/Quest_item_rewards). Completion establishes eligibility only. Purchased gear, optional choices and separately upgraded forms are outside the scan.
+The initial [reward mapping](../src/main/java/com/lumbylabs/mainmanmode/QuestReward.java) covers 18 items, including Sunspear and Hallowed flail from [The Blood Moon Rises](https://oldschool.runescape.wiki/w/The_Blood_Moon_Rises). It uses a curated subset of [quest item rewards](https://oldschool.runescape.wiki/w/Quest_item_rewards). Completion establishes eligibility only. Purchased gear, optional choices and separately upgraded forms are outside the scan.
 
-## PvM wallet and savings
+## Wallet and savings
 
 **Available** is the amount you can spend. **Save GP** moves part of it to a named pot such as Whip or Boots. **Withdraw** moves savings back. Transfers never move in-game coins or count as earnings. Pots belong to the current run and start empty on a new run.
 
@@ -80,7 +80,7 @@ Use **Add income** or **Log expense** once per activity for amounts the plugin m
 
 ### How profitable was the trip?
 
-Enable RuneLite’s **Loot Tracker** and Rebuild Mode’s **Auto-confirm pickups**. Open **Finances → Breakdown** to see the supplies counted since login. The estimate resets on logout, plugin restart or a new run. It’s available in PvM rebuild only.
+Enable RuneLite’s **Loot Tracker** and Main Man Mode’s **Auto-confirm pickups**. Open **Finances → Breakdown** to see the supplies counted since login. The estimate resets on logout, plugin restart or a new run.
 
 If a Slayer task drops 2m, you collect 1m and use 150k of supplies, you earn **850k eligible GP**. Selling the loot has no effect. A funded 500k upgrade leaves 350k available.
 
@@ -94,18 +94,9 @@ If supplies cost more than your available GP, the wallet shows zero and the shor
 
 **Finances** shows pickup credits, supply costs, funded purchases, adjustments and transfers. You can filter the ledger by category. New GE sales are ignored. Older sale credits remain visible in the ledger.
 
-- **Funded gear** in PvM rebuild can pass the active GE guard when available eligible GP covers the entire new offer. The plugin reserves quantity × unit price for that slot. A matching live purchase fill debits the actual cost and unlocks the item immediately, even on a partial fill. The game still handles collection. Price improvements and cancellations release unused GP. A subsequent re-lock keeps the remaining funds reserved and prevents later fills on that order from granting permission again.
+- **Funded gear** can pass the active GE guard when available eligible GP covers the entire new offer. The plugin reserves quantity × unit price for that slot. A matching live purchase fill debits the actual cost and unlocks the item immediately, even on a partial fill. The game still handles collection. Price improvements and cancellations release unused GP. A subsequent re-lock keeps the remaining funds reserved and prevents later fills on that order from granting permission again.
 - **Available GP** excludes holds. Finances shows the reserved amount. For example, with 1,000 GP, bidding 400 each for two helmets leaves 200 available. Buying the first for 350 leaves 250 available and 400 reserved. Cancelling the rest returns availability to 650.
 - **Other purchases** leave the wallet and unlocks unchanged. Unlocked gear can be bought again without another debit.
-
-## Choosing a mode
-
-In **Drop only**, you can sell freely and rebuy unlocked items without a wallet. New inventory gains can unlock supplies, drops, shop purchases and crafted items. Starting inventory, known bank, GE and trade transfers and detected unequips are excluded. This is an inference. Unusual storage interfaces and timing can cause incorrect unlocks. Use **Re-lock** or **Unlock manually** to correct them.
-
-| Mode | Can eligible GP unlock new gear? |
-| --- | --- |
-| PvM rebuild | Yes, on a matching funded GE fill |
-| Drop only | No |
 
 ## Clearing a run
 
@@ -113,7 +104,7 @@ Click **Clear run** in the dashboard and confirm to stop the current run without
 
 ## Grand Exchange buy restriction
 
-In RuneLite settings open **Rebuild Mode → PvM GE buy restriction**. This setting applies only to PvM rebuild. **All locked gear** is the default. Drop only requires an unlock for every GE item, including supplies, regardless of this setting.
+In RuneLite settings open **Main Man Mode → GE buy restriction**. **All locked gear** is the default.
 
 | Setting | What a locked item means for a buy offer |
 | --- | --- |
@@ -122,15 +113,15 @@ In RuneLite settings open **Rebuild Mode → PvM GE buy restriction**. This sett
 | Every locked item | Require an unlock for all items, including supplies. |
 | Off | Leave GE clicks unchanged. |
 
-The table describes the scope of the guard. **PvM rebuild** allows the funded gear exception above for locked gear in that scope. **Drop only** blocks all locked purchases. An unlocked item passes through without an automatic debit. With the PvM guard off, purchases do not reserve GP or grant automatic unlocks. New reservations require a verified empty slot. For a different price or quantity, cancel and collect the previous offer first. If no offer appears after ten ticks, the plugin rechecks the slot and releases the hold if empty.
+The table describes the scope of the guard. Main Man Mode allows the funded gear exception above for locked gear in that scope. An unlocked item passes through without an automatic debit. With the guard off, purchases do not reserve GP or grant automatic unlocks. New reservations require a verified empty slot. For a different price or quantity, cancel and collect the previous offer first. If no offer appears after ten ticks, the plugin rechecks the slot and releases the hold if empty.
 
 This is a local guard on the standard GE confirmation widget. It cancels a blocked click and explains why in game chat. It never places, modifies or cancels offers. Sales, collection and existing offers are unaffected. It cannot prevent purchases outside this client, before a run is loaded or through any path that bypasses that widget. Live GE behavior and Plugin Hub acceptance remain unverified.
 
 ## Starting permissions
 
-Starting gear lists and searches exclude supplies, coins and ammunition. Set starting GP separately in PvM.
+Starting gear lists and searches exclude supplies, coins and ammunition. Set starting GP separately.
 
-The left panel shows the rule, starting GP in PvM and a live breakdown of selected items by source. Use **View selected items** to check the combined list. The item list, tracked item search and pickups use native RuneLite sprites. A preview below the source counts shows up to five selected items. Hover over an icon to check its name. Larger scans request sprites as rows enter the viewport.
+The left panel shows starting GP and a live breakdown of selected items by source. Use **View selected items** to check the combined list. The item list, tracked item search and pickups use native RuneLite sprites. A preview below the source counts shows up to five selected items. Hover over an icon to check its name. Larger scans request sprites as rows enter the viewport.
 
 Starting GP accepts whole amounts such as `1,000,000` and case-insensitive shortcuts. Use `100k` for 100,000 GP, `1m` for 1,000,000 GP or `1.5b` for 1,500,000,000 GP. The expanded value appears as you type. Negative amounts, fractional GP and values above the signed 64-bit limit are rejected.
 
