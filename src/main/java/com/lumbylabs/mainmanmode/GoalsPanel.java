@@ -44,6 +44,7 @@ final class GoalsPanel extends JPanel
 		filter.addActionListener(e -> showView(view));
 	}
 
+	/** Rebuild goal cards from the latest queue and clear them when the profile closes. */
 	void showView(View next)
 	{
 		if (next == null || view == null || next.run != view.run)
@@ -107,6 +108,7 @@ final class GoalsPanel extends JPanel
 		rows.repaint();
 	}
 
+	/** Let the player select which chest rewards will complete the next grind. */
 	private void choose(View v, Chest chest)
 	{
 		ChestPicker picker = new ChestPicker(v, chest);
@@ -124,12 +126,14 @@ final class GoalsPanel extends JPanel
 		}
 	}
 
+	/** Convert game ticks into hours, minutes and seconds for display. */
 	private static String time(long ticks)
 	{
 		long seconds = ticks * 3 / 5;
 		return String.format("%dh %02dm %02ds", seconds / 3600, seconds / 60 % 60, seconds % 60);
 	}
 
+	/** Add the observed totals and rates supported by this goal's source. */
 	private static void stats(JPanel table, String label, Grinds.Stats stats, long ticks, boolean tracksKc, boolean showDrops)
 	{
 		table.add(RunSetup.label(label, 13, Color.WHITE));
@@ -142,6 +146,7 @@ final class GoalsPanel extends JPanel
 		table.add(RunSetup.label(time(ticks), 13, Color.WHITE));
 	}
 
+	/** Build a goal summary with the actions available for its current status. */
 	private JPanel card(View v, Grinds.Goal g)
 	{
 		int id = g.getId();
@@ -253,6 +258,7 @@ final class GoalsPanel extends JPanel
 		return card;
 	}
 
+	/** Bind an action to the goal snapshot so a later edit cannot silently affect its replacement. */
 	private JButton button(View v, Grinds.Goal goal, String label, Rebuild.Kind kind)
 	{
 		return Dashboard.button(label, () ->
@@ -269,6 +275,7 @@ final class GoalsPanel extends JPanel
 		});
 	}
 
+	/** Review source, target and completion settings before submitting a goal change. */
 	private void edit(View v, Grinds.Goal g)
 	{
 		JComboBox<String> source = new JComboBox<>();

@@ -10,6 +10,7 @@ import net.runelite.client.util.Text;
 
 final class ItemMenu
 {
+	/** Restrict item actions to known inventory, bank and worn-item widget operations. */
 	static boolean supported(MenuAction action, int component)
 	{
 		return (action == MenuAction.CC_OP || action == MenuAction.CC_OP_LOW_PRIORITY)
@@ -19,11 +20,13 @@ final class ItemMenu
 				|| WidgetUtil.componentToInterface(component) == InterfaceID.WORNITEMS);
 	}
 
+	/** Strip menu formatting before identifying a supported equip action. */
 	static boolean equip(MenuAction action, int component, String option)
 	{
 		return supported(action, component) && option != null && Gear.equipAction(Text.removeTags(option).trim());
 	}
 
+	/** Consume the click only for locked gear during an active run and report whether it was stopped. */
 	static boolean block(MenuOptionClicked event, Rebuild state, int id, boolean gear)
 	{
 		if (state.run == 0 || !gear || id <= 0 || state.unlocked(id))
@@ -34,6 +37,7 @@ final class ItemMenu
 		return true;
 	}
 
+	/** Prefer the menu item ID and fall back to the underlying widget for equipment entries. */
 	static int rawId(MenuEntry entry)
 	{
 		int raw = entry.getItemId();

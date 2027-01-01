@@ -7,6 +7,10 @@ enum LoginCheck
 {
 	SIGNED_OUT, WAITING, LOAD, PUBLISH, NONE;
 
+	/**
+	 * Decide whether the profile needs a read, a first display or more login information. Repeated ticks
+	 * must not queue a second read.
+	 */
 	static LoginCheck next(GameState game, String key, String playerName, String requestedKey,
 		boolean loaded, boolean displayed)
 	{

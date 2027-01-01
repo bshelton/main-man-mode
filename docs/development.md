@@ -1,5 +1,33 @@
 # Development and verification
 
+## Where to start in the Java code
+
+Open [the plugin package](../src/main/java/com/lumbylabs/mainmanmode) and [its tests](../src/test/java/com/lumbylabs/mainmanmode) side by side. Use JDK 21 and run `./gradlew test` from the repository root. The build targets Java 11.
+
+A useful first exercise is to follow one pickup from the game to the dashboard.
+
+1. In [MainManModePlugin](../src/main/java/com/lumbylabs/mainmanmode/MainManModePlugin.java), start at `onLootReceived`. [LootSession](../src/main/java/com/lumbylabs/mainmanmode/LootSession.java) records the drop. The player can leave an NPC drop on the ground, so this observation alone earns no GP.
+2. Follow `onItemContainerChanged` and the pickup matching in [Possessions](../src/main/java/com/lumbylabs/mainmanmode/Possessions.java). Look for calls to `state.collect` to see where a matched quantity and unit price enter the run.
+3. In [Rebuild](../src/main/java/com/lumbylabs/mainmanmode/Rebuild.java), `collect` chooses the rule for the run. In PvM mode it records a `PICKUP_VALUE` event. The quantity goes in `raw` and the total GP goes in `amount`. `apply` also runs when [ProfileStore](../src/main/java/com/lumbylabs/mainmanmode/ProfileStore.java) reads a save, so changing its rules can affect old runs.
+4. Back in the plugin, `Session.publish` prepares names and sprites with `ItemDisplayCache` and builds a [View](../src/main/java/com/lumbylabs/mainmanmode/View.java). The client thread owns the live run. Swing reads the snapshot and sends edits back through `view.edit`.
+5. In [Dashboard](../src/main/java/com/lumbylabs/mainmanmode/Dashboard.java), `update` marks tabs that need refreshing and `renderSelected` refreshes the visible one. `HistoryPanel` searches all runs. `WalletLedger` filters the current run. Both use [JournalText](../src/main/java/com/lumbylabs/mainmanmode/JournalText.java) to display the pickup.
+
+For a small first change, try editing the pickup label in `JournalText.pickup`. Check both tabs with the focused tests below. History searches the displayed text, so a label change also changes search results.
+
+```sh
+./gradlew test --tests '*JournalTextTest' --tests '*DashboardRefreshTest'
+```
+
+### Follow a Grand Exchange purchase
+
+Start with `onMenuOptionClicked` in the plugin. [OfferTracker](../src/main/java/com/lumbylabs/mainmanmode/OfferTracker.java) waits three ticks for existing orders to load before allowing a reservation. A reservation reduces spendable GP. If the expected offer update never arrives, `tick` checks the slot again after ten ticks. [Exchange](../src/main/java/com/lumbylabs/mainmanmode/Exchange.java) decides whether the observed fill can debit the wallet and unlock gear. [FinancePanel](../src/main/java/com/lumbylabs/mainmanmode/FinancePanel.java) displays the available balance and outstanding holds.
+
+### Write a test
+
+[TestFixtures](../src/test/java/com/lumbylabs/mainmanmode/TestFixtures.java) creates a dashboard without a window and supplies defaults for starting runs, observing NPC drops, taking items and comparing saves. Use the full production methods when a test needs different settings, such as a noted item or a partially filled bone sack. See [OfferTrackerTest](../src/test/java/com/lumbylabs/mainmanmode/OfferTrackerTest.java) for examples that advance game ticks explicitly.
+
+## Build and release background
+
 Based on the [official template](https://github.com/runelite/example-plugin/tree/46e14f2c448fab6cbc599df1015b9631dcf1fc52). The unchanged wrapper uses Gradle 8.10. The template's `latest.release` resolved to RuneLite client and API **1.13.10** during release preparation. Recheck resolution before distribution. The macOS developer run task exports `com.apple.eawt` to support RuneLite's full-screen adapter on JDK 21. No client modification or extra runtime dependency is needed.
 
 | Milestone | Implemented | Remaining verification |

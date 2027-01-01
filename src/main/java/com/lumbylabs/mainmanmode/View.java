@@ -6,6 +6,10 @@ import java.util.Set;
 import java.util.function.Consumer;
 import net.runelite.client.util.AsyncBufferedImage;
 
+/**
+ * A snapshot shared with overlays and Swing. UI actions use callbacks such as edit
+ * to schedule work on the client thread, which owns the mutable Rebuild state.
+ */
 final class View
 {
 	final String player;
@@ -45,6 +49,10 @@ final class View
 	final StartingItems.Reader reader;
 	final Consumer<List<Integer>> loadImages;
 
+	/**
+	 * Capture the run and session data for display. The supplied callbacks schedule future client-thread
+	 * work.
+	 */
 	View(String player, Rebuild state, LootSession session, Map<Integer, String> names,
 		Map<Integer, AsyncBufferedImage> images, Consumer<Consumer<Rebuild>> edit, Consumer<String> search, StartingItems.Reader reader, Consumer<List<Integer>> loadImages)
 	{
@@ -90,17 +98,20 @@ final class View
 		history = state.historySnapshot();
 	}
 
+	/** Resolve a chest goal or item label, falling back to the ID while its name is unavailable. */
 	String name(int id)
 	{
 		Chest chest = Chest.goal(id);
 		return chest != null ? chest.title : names.getOrDefault(id, "Item #" + id);
 	}
 
+	/** Describe the active goal for the dashboard header. */
 	String current()
 	{
 		return grind == 0 ? "No active grind" : name(grind);
 	}
 
+	/** Check the most recent permission for this item in the displayed snapshot. */
 	boolean unlocked(int id)
 	{
 		Rebuild.Event event = permissions.get(Gear.inventoryId(id));

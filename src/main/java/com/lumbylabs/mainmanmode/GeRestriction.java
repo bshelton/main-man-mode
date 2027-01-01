@@ -23,12 +23,14 @@ public enum GeRestriction
 		return label;
 	}
 
+	/** Recognize the GE confirmation button for both normal and low-priority widget actions. */
 	static boolean isConfirmation(MenuAction action, int component)
 	{
 		return component == InterfaceID.GeOffers.SETUP_CONFIRM
 			&& (action == MenuAction.CC_OP || action == MenuAction.CC_OP_LOW_PRIORITY);
 	}
 
+	/** Check locked buy orders against the selected PvM policy or the mandatory Drop only unlock rule. */
 	boolean blocks(Rebuild state, int offerType, int id, boolean gear)
 	{
 		// GE_NEWOFFER_TYPE is 0 for buy and 1 for sell. Ignore unknown types.

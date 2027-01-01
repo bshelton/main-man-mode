@@ -74,9 +74,9 @@ public class DiaryRewardTest
 		{
 			View view = DashboardTest.fixture();
 			AtomicReference<View> scanned = new AtomicReference<>();
-			Dashboard dashboard = new Dashboard(null, ignored -> fail(), scanned::set);
+			Dashboard dashboard = TestFixtures.dashboard(ignored -> fail(), scanned::set);
 			dashboard.update(view, "");
-			DashboardTest.find(dashboard.content(), JButton.class).stream()
+			DashboardTest.find(dashboard, JButton.class).stream()
 				.filter(b -> "Scan diary rewards".equals(b.getText())).findFirst().get().doClick(0);
 			assertSame(view, scanned.get());
 			RunSetup setup = new RunSetup(view);

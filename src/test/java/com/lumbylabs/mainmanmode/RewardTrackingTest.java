@@ -25,7 +25,7 @@ public class RewardTrackingTest
 	@Before
 	public void start()
 	{
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		inventory(1, Map.of());
 	}
 
@@ -58,12 +58,12 @@ public class RewardTrackingTest
 		for (int item : List.of(GAUNTLET_SCEPTRE, GAUNTLET_HELMET_T3_HM, GAUNTLET_RANGED_T3, GAUNTLET_TELEPORT_CRYSTAL_HM))
 		{
 			assertFalse(Gear.matches(null, item));
-			assertFalse(loot.receive(state, 2, 2000, "Monster", List.of(new LootSession.Stack(item, item, 1, 100, true))));
+			assertFalse(TestFixtures.receiveNpcLoot(loot, state, 2, 2000, "Monster", List.of(new LootSession.Stack(item, item, 1, 100, true))));
 			assertFalse(state.catalog.contains(item));
 		}
 		assertFalse(Gauntlet.temporary(GAUNTLET_CRYSTALLINE_CAPE));
 		assertFalse(Gauntlet.temporary(PRIF_WEAPON_SEED_ENHANCED));
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		held.resetInventory();
 		inventory(4, Map.of(RUNE_FULL_HELM, 1L));
 		assertTrue(held.deposits(4).isEmpty());
@@ -185,14 +185,14 @@ public class RewardTrackingTest
 	}
 
 	@Test
-	public void raidInDropOnlyUnlocksWithoutWalletAndHonorsWalletOptOut()
+	public void raidInDropOnlyUnlocksWithoutWalletAndHonorsPvmOptOut()
 	{
 		chest.preview(COX, List.of(helm));
 		chest.click(COX.inventory, "Take", -1, 2);
 		chest.changed(loot, state, 3, 3000, raw -> 0, false);
 		assertEquals(0, state.balance);
 		assertFalse(state.unlocked(RUNE_FULL_HELM));
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		chest.preview(TOA, List.of(helm));
 		chest.click(TOA.bank, "Bank", -1, 4);
 		chest.changed(loot, state, 5, 5000, raw -> 0, false);

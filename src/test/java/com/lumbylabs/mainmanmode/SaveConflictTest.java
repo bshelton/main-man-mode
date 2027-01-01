@@ -24,13 +24,13 @@ public class SaveConflictTest
 	@Before
 	public void branch() throws IOException
 	{
-		mac.start(Rebuild.MODE, List.of(), 1000);
+		TestFixtures.startRun(mac, Rebuild.MODE, List.of(), 1000);
 		common = pack(mac);
 		pc = ProfileSync.unpack(KEY, common);
 		mac.moveSavings("Boots", 200, false);
 		pc.moveSavings("Whip", 500, false);
 		pc.moveSavings("Bow", 100, false);
-		assertSame(mac, sync.select(mac, Map.of("pc", pack(pc), "mac", pack(mac), "old", common)));
+		assertSame(mac, TestFixtures.selectSave(sync, mac, Map.of("pc", pack(pc), "mac", pack(mac), "old", common)));
 		assertEquals(ProfileSync.CONFLICT, sync.warning);
 		assertEquals(2, sync.conflict.choices.size());
 		choice = sync.conflict.decision(sync.conflict.choices.get(1));

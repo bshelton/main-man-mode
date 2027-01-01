@@ -22,7 +22,7 @@ public class ReclaimFeesTest
 	@Before
 	public void start()
 	{
-		state.start(Rebuild.MODE, List.of(), 100000);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 100000);
 	}
 
 	@Test
@@ -83,7 +83,7 @@ public class ReclaimFeesTest
 		assertTrue(profit.reclaim(state, amount));
 		assertEquals(0, state.availableGp());
 		assertEquals(50000, state.shortfall());
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		assertFalse(profit.reclaim(state, amount));
 		assertEquals(0, state.balance);
 	}
@@ -95,9 +95,9 @@ public class ReclaimFeesTest
 		profit.reclaim(state, 500);
 		Rebuild.Event event = state.history.get(state.history.size() - 1);
 		state.chargeSupplies(200);
-		assertTrue(Dashboard.showTransaction(event, 2));
-		assertFalse(Dashboard.showTransaction(event, 7));
-		assertTrue(Dashboard.showTransaction(event, 8));
+		assertTrue(WalletLedger.showTransaction(event, 2));
+		assertFalse(WalletLedger.showTransaction(event, 7));
+		assertTrue(WalletLedger.showTransaction(event, 8));
 		SwingUtilities.invokeAndWait(() ->
 		{
 			WalletLedger ledger = new WalletLedger();

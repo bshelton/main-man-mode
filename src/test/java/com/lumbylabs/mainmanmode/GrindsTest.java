@@ -31,7 +31,7 @@ public class GrindsTest
 	{
 		state = new Rebuild(DropSources.load());
 		session = new LootSession();
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		action(GOAL, HELM);
 	}
 
@@ -69,10 +69,10 @@ public class GrindsTest
 		action(GRIND, shard);
 		List<LootSession.Stack> drops = List.of(new LootSession.Stack(HELM, HELM, 1, 100, true));
 		assertTrue(kc("Shellbane Gryphon", 15));
-		assertTrue(session.receive(state, 1, 100, "Shellbane Gryphon", drops));
+		assertTrue(TestFixtures.receiveNpcLoot(session, state, 1, 100, "Shellbane Gryphon", drops));
 		assertEquals("0 KC", view().grindProgress);
 		assertEquals(100, goal().getTotal().getValue());
-		assertTrue(session.receive(state, 2, 200, " VYREWATCH  Sentinel ", drops));
+		assertTrue(TestFixtures.receiveNpcLoot(session, state, 2, 200, " VYREWATCH  Sentinel ", drops));
 		assertEquals("1 KC", view().grindProgress);
 		assertEquals("60.0", ProgressOverlay.killsPerHour(goal(), 100));
 		state.apply(Grinds.settings(shard, "Shellbane Gryphon", 10, 100, false));
@@ -92,7 +92,7 @@ public class GrindsTest
 	public void missingTableNeverCountsUnrelatedKills()
 	{
 		state = new Rebuild();
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		action(GOAL, HELM);
 		action(GRIND, HELM);
 		kc("Shellbane Gryphon", 1);
@@ -175,15 +175,15 @@ public class GrindsTest
 		state.apply(Grinds.settings(HELM, "Cerberus", 0, 0, false));
 		List<LootSession.Stack> loot = List.of(new LootSession.Stack(HELM, HELM, 2, 50, true),
 			new LootSession.Stack(BODY, BODY, 1, 0, true));
-		assertTrue(session.receive(state, 1, 100, "Cerberus", loot));
-		assertFalse(session.receive(state, 1, 101, "CERBERUS", loot));
-		session.receive(state, 2, 102, "Vorkath", loot);
+		assertTrue(TestFixtures.receiveNpcLoot(session, state, 1, 100, "Cerberus", loot));
+		assertFalse(TestFixtures.receiveNpcLoot(session, state, 1, 101, "CERBERUS", loot));
+		TestFixtures.receiveNpcLoot(session, state, 2, 102, "Vorkath", loot);
 		assertEquals(1, goal().getTotal().getDrops());
 		assertEquals("100 + unknown", goal().getTotal().estimate());
 		assertEquals("1", goal().getTotal().kc());
 		assertEquals(0, state.balance);
 		reload();
-		assertFalse(session.receive(state, 1, 100, "Cerberus", loot));
+		assertFalse(TestFixtures.receiveNpcLoot(session, state, 1, 100, "Cerberus", loot));
 		assertEquals(1, goal().getTotal().getDrops());
 		assertEquals(0, goal().getSession().getDrops());
 		assertEquals(1, goal().getTotal().getKills());
@@ -218,7 +218,7 @@ public class GrindsTest
 		state.apply(new Rebuild.Event(6000, GRIND_LOOT, HELM, 0, 10, "npc/b", "cerberus"));
 		assertEquals("3 KC", view().grindProgress);
 		action(PAUSE, HELM);
-		session.receive(state, 1, 6100, "Gargoyle", List.of(new LootSession.Stack(HELM, HELM, 1, 1, true)));
+		TestFixtures.receiveNpcLoot(session, state, 1, 6100, "Gargoyle", List.of(new LootSession.Stack(HELM, HELM, 1, 1, true)));
 		action(GRIND, HELM);
 		assertEquals("3 KC", view().grindProgress);
 		state.apply(Grinds.settings(HELM, "Gargoyle", 10, 0, false));

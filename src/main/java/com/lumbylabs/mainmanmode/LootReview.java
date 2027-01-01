@@ -55,6 +55,7 @@ final class LootReview extends JPanel
 		Dashboard.watch(filter, this::reset);
 	}
 
+	/** Update the loot list and reset navigation when the active run changes. */
 	void showView(View nextView)
 	{
 		boolean reset = view == null || nextView == null || view.run != nextView.run;
@@ -67,12 +68,14 @@ final class LootReview extends JPanel
 		refresh();
 	}
 
+	/** Return to the first page after a search changes. */
 	private void reset()
 	{
 		page = 0;
 		change(0);
 	}
 
+	/** Move to another loot page and scroll to its first row. */
 	private void change(int offset)
 	{
 		page += offset;
@@ -80,6 +83,7 @@ final class LootReview extends JPanel
 		scroll.getVerticalScrollBar().setValue(0);
 	}
 
+	/** Filter confirmed pickups and request the sprites needed by the current page. */
 	private void refresh()
 	{
 		rows.removeAll();
@@ -128,6 +132,7 @@ final class LootReview extends JPanel
 		rows.repaint();
 	}
 
+	/** Display the confirmed quantity, source and recorded value of one pickup. */
 	private JPanel row(View snapshot, Rebuild.Event drop)
 	{
 		JPanel row = new JPanel(new BorderLayout(10, 0));

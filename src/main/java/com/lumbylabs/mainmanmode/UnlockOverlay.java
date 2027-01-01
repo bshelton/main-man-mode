@@ -53,11 +53,13 @@ final class UnlockOverlay extends Overlay
 		setLayer(OverlayLayer.ABOVE_WIDGETS);
 	}
 
+	/** Forget pending notifications when the player or run changes. */
 	void clear()
 	{
 		notices.clear();
 	}
 
+	/** Compare successive snapshots to identify new permissions and prepare their notification sprites. */
 	void update(View previous, View next, IntFunction<BufferedImage> images)
 	{
 		if (previous == null || next == null || next.run == 0 || previous.run != next.run
@@ -108,6 +110,7 @@ final class UnlockOverlay extends Overlay
 		notices.addLast(new Notice(name, source, images.apply(first), start));
 	}
 
+	/** Display a temporary unlock notification while it is active and enabled. */
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
@@ -166,6 +169,7 @@ final class UnlockOverlay extends Overlay
 		return new Dimension(294, 72);
 	}
 
+	/** Shorten long labels to the available width using the current font metrics. */
 	private static String fit(Graphics2D g, String text)
 	{
 		if (g.getFontMetrics().stringWidth(text) <= 216)

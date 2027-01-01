@@ -29,7 +29,7 @@ public class WornGearTest
 	@Test
 	public void inventoryUnlockAndEquipmentRelockShareOnePermission()
 	{
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		Map<Integer, Integer> pieces = Map.of(
 			GRACEFUL_HOOD_FREMENNIK_WORN, GRACEFUL_HOOD_FREMENNIK,
 			GRACEFUL_CAPE_FREMENNIK_WORN, GRACEFUL_CAPE_FREMENNIK,
@@ -53,7 +53,7 @@ public class WornGearTest
 	@Test
 	public void legacyDoubleUnlockCountsOnceAndLaterRelockSurvivesReload() throws Exception
 	{
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		int before = state.catalog.size();
 		for (int id : List.of(GRACEFUL_CAPE_FREMENNIK, GRACEFUL_CAPE_FREMENNIK_WORN))
 		{
@@ -71,7 +71,7 @@ public class WornGearTest
 	@Test
 	public void wornOnlyStarterSurvivesReloadAndCanBeRelocked() throws Exception
 	{
-		state.start(Rebuild.MODE, List.of(GRACEFUL_BOOTS_FREMENNIK_WORN), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(GRACEFUL_BOOTS_FREMENNIK_WORN), 0);
 		Rebuild copy = reload(state);
 		assertTrue(copy.unlocked(GRACEFUL_BOOTS_FREMENNIK));
 		assertTrue(copy.catalog.contains(GRACEFUL_BOOTS_FREMENNIK));

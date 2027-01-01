@@ -23,6 +23,7 @@ final class Grinds
 	private static final Pattern NUMBER = Pattern.compile("[0-9]+|[0-9]{1,3}(,[0-9]{3})+");
 	private static final Pattern SPACE = Pattern.compile("\\s+");
 
+	/** Strip chat markup and normalize whitespace and case so loot and kill messages share a source key. */
 	static String normalize(String name)
 	{
 		return SPACE.matcher(Text.removeTags(name).replace('\u00a0', ' ').trim()).replaceAll(" ").toLowerCase(Locale.ROOT);
@@ -37,22 +38,26 @@ final class Grinds
 		long value;
 		long unknown;
 
+		/** Combine kill, drop and value totals using checked arithmetic. */
 		Stats add(Stats other)
 		{
 			return new Stats(kills + other.kills, drops + other.drops,
 				Math.addExact(value, other.value), unknown + other.unknown);
 		}
 
+		/** Subtract a session baseline from lifetime totals. */
 		Stats since(Stats before)
 		{
 			return new Stats(kills - before.kills, drops - before.drops, value - before.value, unknown - before.unknown);
 		}
 
+		/** Format the kill count for a goal card. */
 		String kc()
 		{
 			return String.format("%,d", kills);
 		}
 
+		/** Format the known drop value and flag any missing prices. */
 		String estimate()
 		{
 			return String.format("%,d", value) + (unknown > 0 ? " + unknown" : "");
@@ -80,16 +85,19 @@ final class Grinds
 		long sessionTicks;
 		Set<String> monsters;
 
+		/** Prefer the winning reward for completed chest goals and a selected piece otherwise. */
 		int sprite()
 		{
 			return winner != 0 ? winner : Chest.sprite(id, choices);
 		}
 
+		/** Check whether the offline drop table supports kill counts for the selected source. */
 		boolean tracksKc()
 		{
 			return source.isEmpty() ? !monsters.isEmpty() : monsters.contains(source);
 		}
 
+		/** Estimate the chance of at least one success over the observed kills using the configured rate. */
 		String probability()
 		{
 			if (source.isEmpty() || total.kills == 0 || rate <= 0)
@@ -100,6 +108,7 @@ final class Grinds
 			return String.format(Locale.ROOT, "%.2f%%", chance * 100);
 		}
 
+		/** Describe the selected chest pieces or the goal's kill or GP target. */
 		String targetText()
 		{
 			if (choices != 0)
@@ -110,6 +119,7 @@ final class Grinds
 				: target < 0 ? String.format("%,d GP", -target) : "Item goal";
 		}
 
+		/** Use kills for count goals and freeze GP progress at the closing balance when a goal finishes. */
 		long progress(long balance)
 		{
 			return target < 0 ? (completed ? closingBalance : balance) : total.kills;
@@ -124,6 +134,10 @@ final class Grinds
 		private final ArrayDeque<Long> chat = new ArrayDeque<>();
 		private final ArrayDeque<Long> loot = new ArrayDeque<>();
 
+		/**
+		 * Pair a chat message with a loot observation in either order. Return one only for a newly counted
+		 * kill.
+		 */
 		int observe(long time, boolean fromChat)
 		{
 			expire(chat, time);
@@ -136,6 +150,7 @@ final class Grinds
 			return 1;
 		}
 
+		/** Discard observations that have aged out of the pairing window. */
 		private static void expire(ArrayDeque<Long> times, long time)
 		{
 			while (!times.isEmpty() && (time < times.peekFirst() || time - times.peekFirst() > WINDOW_MS))
@@ -171,6 +186,7 @@ final class Grinds
 			this.monsters = monsters;
 		}
 
+		/** Capture lifetime and session totals for the selected source without exposing mutable counters. */
 		Goal snapshot(int id)
 		{
 			Stats all = totals.getOrDefault(source, Stats.ZERO);
@@ -178,6 +194,7 @@ final class Grinds
 				all, all.since(before.getOrDefault(source, Stats.ZERO)), ticks - initialTicks, monsters);
 		}
 
+		/** Remember elapsed ticks and source totals so a session reset preserves lifetime progress. */
 		void baseline()
 		{
 			initialTicks = ticks;
@@ -185,6 +202,7 @@ final class Grinds
 			before.putAll(totals);
 		}
 
+		/** Update the named source and overall totals. Treat an overflowing price as an unknown value. */
 		void record(String name, Stats change)
 		{
 			for (String bucket : List.of("", name))
@@ -208,6 +226,7 @@ final class Grinds
 	private final Set<String> lootRefs = new HashSet<>();
 	private final Map<String, KillPairs> pairs = new HashMap<>();
 
+	/** Restart session counters for every live goal without changing the journal. */
 	void newSession()
 	{
 		for (Entry entry : entries.values())
@@ -216,6 +235,7 @@ final class Grinds
 		}
 	}
 
+	/** Return queued goals in priority order followed by completed goals. */
 	List<Goal> snapshot(Rebuild state)
 	{
 		List<Goal> result = new ArrayList<>();
@@ -224,6 +244,7 @@ final class Grinds
 		return List.copyOf(result);
 	}
 
+	/** Parse a supported kill-count message and record it only when it advances the known count. */
 	boolean message(Rebuild state, String message)
 	{
 		if (state.run == 0 || message == null)
@@ -253,12 +274,14 @@ final class Grinds
 		return true;
 	}
 
+	/** Encode the rate, signed target, completion mode and normalized source into one goal event. */
 	static Rebuild.Event settings(int id, String source, long target, int rate, boolean auto)
 	{
 		return new Rebuild.Event(System.currentTimeMillis(), GOAL_SETTINGS, id, rate, target,
 			auto ? "auto" : "manual", normalize(source));
 	}
 
+	/** Reject edits from a stale goal card if the goal was completed or replaced. */
 	void change(Rebuild state, Goal snapshot, Rebuild.Event event)
 	{
 		Entry current = entries.get(event.id);
@@ -266,6 +289,7 @@ final class Grinds
 		state.apply(event);
 	}
 
+	/** Replay a goal event against the queue, current grind and accumulated statistics. */
 	void apply(Rebuild s, Rebuild.Event e)
 	{
 		Entry entry = entries.get(e.id);
@@ -375,16 +399,19 @@ final class Grinds
 		}
 	}
 
+	/** Pick the image for the active item or a selected piece of its chest goal. */
 	int activeSprite(int key)
 	{
 		return Chest.sprite(key, entries.get(key).choices);
 	}
 
+	/** Check the current goal's selection mask before accepting a chest reward. */
 	boolean wanted(int key, int id)
 	{
 		return Chest.goal(key).selected(entries.get(key).choices, id);
 	}
 
+	/** Require an active queue entry with automatic completion enabled and an unlocked item. */
 	boolean shouldComplete(Rebuild state, int id)
 	{
 		Entry entry = entries.get(id);

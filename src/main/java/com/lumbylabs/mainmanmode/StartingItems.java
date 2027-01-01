@@ -36,9 +36,11 @@ final class StartingItems
 
 	interface Reader
 	{
+		/** Request a source preview for the current search and deliver it to the setup dialog. */
 		void read(Source source, String query, Consumer<Result> callback);
 	}
 
+	/** Reject empty slots, placeholders and faded entries when building the starting-item preview. */
 	static boolean eligible(int raw, int quantity, int placeholderTemplate, int opacity)
 	{
 		return raw > 0 && quantity > 0 && placeholderTemplate == -1 && opacity == 0;
@@ -47,6 +49,7 @@ final class StartingItems
 	// One canonical item may appear in several snapshots. The first explicit selection wins.
 	private final Map<Integer, Choice> selected = new LinkedHashMap<>();
 
+	/** Keep the first selected source for an item until the player explicitly deselects it. */
 	void select(Choice item, boolean include)
 	{
 		if (include)
@@ -59,11 +62,13 @@ final class StartingItems
 		}
 	}
 
+	/** Check whether a canonical ID is selected across all starting sources. */
 	boolean contains(int id)
 	{
 		return selected.containsKey(id);
 	}
 
+	/** Return the selected choices in review order without exposing the mutable draft. */
 	java.util.List<Choice> snapshot()
 	{
 		return java.util.List.copyOf(selected.values());

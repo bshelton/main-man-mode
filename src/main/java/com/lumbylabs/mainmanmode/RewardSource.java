@@ -15,6 +15,7 @@ enum RewardSource
 		"Rusty chest", "Tarnished chest", "Reinforced chest",
 		"H.A.M. chest (bronze)", "H.A.M. chest (iron)", "H.A.M. chest (steel)", "H.A.M. chest (silver)");
 
+	/** Classify supported Loot Tracker records and return null for unknown sources. */
 	static RewardSource from(LootRecordType type, String name)
 	{
 		if (name == null || name.isBlank())

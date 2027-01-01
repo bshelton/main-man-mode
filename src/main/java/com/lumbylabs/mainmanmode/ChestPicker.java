@@ -46,6 +46,7 @@ final class ChestPicker extends JPanel
 		selectLocked(view, chest);
 	}
 
+	/** Preselect only rewards the current run has yet to unlock. */
 	private void selectLocked(View view, Chest chest)
 	{
 		for (int i = 0; i < choices.size(); i++)
@@ -55,11 +56,13 @@ final class ChestPicker extends JPanel
 		refresh();
 	}
 
+	/** Recount the selected rewards after a checkbox changes. */
 	private void refresh()
 	{
 		count.setText(Long.bitCount(mask()) + " of " + choices.size() + " selected");
 	}
 
+	/** Encode the checkboxes in the stable reward order used by saved chest goals. */
 	long mask()
 	{
 		long mask = 0;

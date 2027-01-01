@@ -23,16 +23,19 @@ final class SessionProfit
 		boolean missingLoot;
 		boolean missingCost;
 
+		/** Total tracked supplies and reclaim fees for the displayed session. */
 		long costs()
 		{
 			return food + drink + ammo + runes + reclaims;
 		}
 
+		/** Subtract recorded expenses from the value of collected loot. */
 		long net()
 		{
 			return picked - costs();
 		}
 
+		/** Format collected value and flag any unpriced pickups. */
 		String pickedText()
 		{
 			return String.format("%,d", picked) + (missingLoot ? " + unknown" : "");
@@ -59,6 +62,7 @@ final class SessionProfit
 	private int previousAmmo;
 	private Snapshot snapshot;
 
+	/** Reuse the session breakdown until a pickup, expense or fee changes it. */
 	Snapshot snapshot()
 	{
 		if (snapshot == null)
@@ -69,6 +73,7 @@ final class SessionProfit
 		return snapshot;
 	}
 
+	/** Add the value of a confirmed quantity and flag missing prices or overflow. */
 	void pickup(long price, long quantity)
 	{
 		if (price <= 0 || quantity <= 0 || quantity > (Long.MAX_VALUE - picked) / price)
@@ -82,6 +87,7 @@ final class SessionProfit
 		snapshot = null;
 	}
 
+	/** Accumulate costs by category without allowing an invalid price to wrap the total. */
 	private void spend(Cost category, long price, long quantity)
 	{
 		if (price <= 0 || quantity > (Long.MAX_VALUE - spent) / price)
@@ -96,6 +102,7 @@ final class SessionProfit
 		snapshot = null;
 	}
 
+	/** Apply a confirmed PvM fee to both the wallet and the session breakdown. */
 	boolean reclaim(Rebuild state, long gp)
 	{
 		if (gp <= 0 || !state.wallet())
@@ -108,6 +115,7 @@ final class SessionProfit
 		return true;
 	}
 
+	/** Post only supply spending accumulated since the previous wallet debit. */
 	boolean postCosts(Rebuild state, Snapshot before)
 	{
 		Snapshot after = snapshot();
@@ -123,14 +131,17 @@ final class SessionProfit
 		return true;
 	}
 
+	/** Save a food or drink action until a matching item loss confirms consumption. */
 	void click(int id, Cost category, long price, int tick)
 	{
 		clicks.values().removeIf(use -> tick - use.tick > 4);
 		clicks.put(id, new Use(category, price, tick));
 	}
 
-	// Compare once after all inventory, equipped and pouch changes for the tick.
-	// A trade, bank or death replaces the baseline without estimating any loss.
+	/**
+	 * Compare combined holdings once per tick. Transfers and deaths establish a new baseline without
+	 * charging a loss.
+	 */
 	void observe(Map<Integer, Long> held, int ammo, Set<Integer> runes, int tick,
 		boolean fighting, boolean transfer, IntToLongFunction price)
 	{
@@ -179,6 +190,7 @@ final class SessionProfit
 		previousAmmo = ammo;
 	}
 
+	/** Measure a decrease in the held quantity of a single item. */
 	private long loss(Map<Integer, Long> held, int id)
 	{
 		return previous.getOrDefault(id, 0L) - held.getOrDefault(id, 0L);

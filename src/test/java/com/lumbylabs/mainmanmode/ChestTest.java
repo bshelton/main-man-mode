@@ -21,7 +21,7 @@ public class ChestTest
 	@Before
 	public void start()
 	{
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 	}
 
 	private boolean chest(int tick, Chest chest, int... ids)
@@ -51,7 +51,7 @@ public class ChestTest
 	{
 		Chest.BARROWS.start(state, 3);
 		chest(10, Chest.MOONS, BLOOD_MOON_HELM);
-		loot.receive(state, 11, 6600, "Barrows", List.of(new LootSession.Stack(COINS, COINS, 1, 1, false)));
+		TestFixtures.receiveNpcLoot(loot, state, 11, 6600, "Barrows", List.of(new LootSession.Stack(COINS, COINS, 1, 1, false)));
 		state.grinds.message(state, "Your Barrows kill count is: 20.");
 		assertTrue(chest(20, Chest.BARROWS, BARROWS_AHRIM_LEGS, BARROWS_KARIL_AMMO));
 		assertFalse(chest(21, Chest.BARROWS, BARROWS_AHRIM_LEGS, BARROWS_KARIL_AMMO));
@@ -139,7 +139,7 @@ public class ChestTest
 	}
 
 	@Test
-	public void walletOptOutKeepsChestGearLocked()
+	public void pvmOptOutKeepsChestGearLocked()
 	{
 		int body = BARROWS_DHAROK_BODY;
 		loot.receive(state, 2, 1200, "Barrows", List.of(new LootSession.Stack(body, body, 1, 100, true)),
@@ -283,7 +283,7 @@ public class ChestTest
 	@Test
 	public void pickerDefaultsToLockedPieces() throws Exception
 	{
-		state.start(Rebuild.MODE, List.of(BLOOD_MOON_HELM), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(BLOOD_MOON_HELM), 0);
 		View view = new View("Test", state, loot, Map.of(), Map.of(),
 			action -> action.accept(state), q -> {}, (source, query, cb) -> {}, ids -> {});
 		SwingUtilities.invokeAndWait(() ->
@@ -313,7 +313,7 @@ public class ChestTest
 	@Test
 	public void dropOnlyUnlocksWithoutWallet()
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		Chest.MOONS.start(state, 1);
 		inventory(1, Map.of(), false);
 		chest(2, Chest.MOONS, BLOOD_MOON_HELM);
@@ -327,8 +327,8 @@ public class ChestTest
 	public void groundPickupCannotAlsoFundChest()
 	{
 		inventory(1, Map.of(), false);
-		loot.receive(state, 2, 1200, "Monster", List.of(new LootSession.Stack(COINS, COINS, 1, 1, false)));
-		loot.possessions.take(COINS, 2, true);
+		TestFixtures.receiveNpcLoot(loot, state, 2, 1200, "Monster", List.of(new LootSession.Stack(COINS, COINS, 1, 1, false)));
+		TestFixtures.take(loot.possessions, COINS, 2, true);
 		inventory(3, Map.of(COINS, 1L), false);
 		chest(3, Chest.BARROWS, COINS);
 		assertEquals(1, state.balance);

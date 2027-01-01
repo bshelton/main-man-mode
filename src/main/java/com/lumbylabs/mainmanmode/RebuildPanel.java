@@ -44,6 +44,7 @@ final class RebuildPanel extends PluginPanel
 		add(overlay);
 	}
 
+	/** Show or clear the current profile's sync warning in the sidebar. */
 	void syncWarning(String message)
 	{
 		if (comparison != null)
@@ -59,6 +60,7 @@ final class RebuildPanel extends PluginPanel
 		sync.setText(message == null ? "" : "<html><body width='140'>" + message + "</body></html>");
 	}
 
+	/** Display competing saves and return the chosen index to the profile loader. */
 	void compare(List<String> copies, IntConsumer use)
 	{
 		syncWarning("Tracking paused. Choose which save to continue.");
@@ -111,6 +113,7 @@ final class RebuildPanel extends PluginPanel
 		});
 	}
 
+	/** Reflect the current player's run or login status in the sidebar. */
 	void update(View view, String message)
 	{
 		boolean ready = view != null && view.run > 0;

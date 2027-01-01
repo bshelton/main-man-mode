@@ -10,19 +10,11 @@ import java.awt.GridLayout;
 import java.awt.Rectangle;
 import java.awt.event.ComponentAdapter;
 import java.awt.event.ComponentEvent;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-
 import java.util.Arrays;
 import java.util.List;
 import java.util.ArrayList;
-
 import java.util.Locale;
 import java.util.Map;
-import java.util.Set;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.function.Consumer;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -39,7 +31,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTabbedPane;
-import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.event.DocumentEvent;
@@ -50,15 +41,13 @@ import net.runelite.client.config.ConfigManager;
 import net.runelite.client.util.AsyncBufferedImage;
 import static com.lumbylabs.mainmanmode.Rebuild.Kind.*;
 
-final class Dashboard
+/** Owns the Swing window and routes snapshots to the selected tab on the event dispatch thread. */
+final class Dashboard extends JPanel
 {
 	private static final Color GOLD = new Color(240, 192, 105);
 	private static final Color GREEN = new Color(115, 214, 165);
-	private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")
-		.withZone(ZoneId.systemDefault());
 	private final ConfigManager configs;
 	private JFrame frame;
-	private final JPanel root = new JPanel(new BorderLayout(0, 14));
 	private final JLabel title = new JLabel();
 	private final JLabel stats = new JLabel();
 	private final JButton clear = button("Clear run", this::clearRun);
@@ -73,12 +62,10 @@ final class Dashboard
 	private final JButton nextPage = button("Next", () -> changePage(1));
 	private final LootReview review = new LootReview();
 	private final JTextField search = new JTextField(16);
-	private final JTextField findHistory = new JTextField(18);
 	private final JComboBox<String> filter = new JComboBox<>(new String[]{"All tracked", "Unlocked", "Locked", "Goals"});
 	private final JComboBox<String> style = new JComboBox<>(new String[]{"All styles", "Melee", "Ranged", "Magic"});
 	private final JComboBox<String> slot = new JComboBox<>();
 	private final JComboBox<String> owned = new JComboBox<>(new String[]{"Any ownership", "Seen", "Absent", "Unknown"});
-	private final JComboBox<String> moneyFilter = new JComboBox<>(new String[]{"All entries", "Income", "Spending", "Manual", "Grand Exchange", "Savings", "Pickups", "Supplies", "Death fees"});
 	private final DropSourcesPanel drops = new DropSourcesPanel();
 	private final GoalsPanel goals = new GoalsPanel(() ->
 	{
@@ -86,42 +73,18 @@ final class Dashboard
 		tabs.setSelectedIndex(0);
 		search.requestFocusInWindow();
 	}, this::showDrops);
-	private final JTextArea history = area();
-	private final JLabel available = RunSetup.label("", 16, RunSetup.MINT);
-	private final JLabel savings = RunSetup.label("", 16, RunSetup.GOLD);
-	private final JLabel holds = RunSetup.label("", 16, RunSetup.MUTED);
-	private final ProfitPanel profit = new ProfitPanel();
-	private final JButton withdraw = button("Withdraw", () -> transfer(true));
-	private final WalletLedger ledger = new WalletLedger();
+	private final HistoryPanel history = new HistoryPanel();
+	private final FinancePanel finances;
 	private View view;
 	private View deferred;
 	private final boolean[] stale = new boolean[5];
-	private static final int HISTORY_PAGE_SIZE = 100;
-	private int historyPage;
-	private final JButton newer = button("Newer", () -> showHistoryPage(historyPage - 1));
-	private final JButton older = button("Older", () -> showHistoryPage(historyPage + 1));
-	private final JLabel historyCount = new JLabel();
-
-	interface PriceLookup
-	{
-		void read(Set<Integer> ids, Consumer<Map<Integer, Long>> callback);
-	}
-
-	Dashboard(ConfigManager configs)
-	{
-		this(configs, ignored -> {}, ignored -> {});
-	}
-
-	Dashboard(ConfigManager configs, Consumer<View> scan, Consumer<View> scanDiaries)
-	{
-		this(configs, scan, scanDiaries, (ids, callback) -> callback.accept(Map.of()));
-	}
-
+	/** Build the dashboard tabs and connect their actions to the client-thread lookup callbacks. */
 	Dashboard(ConfigManager configs, Consumer<View> scan, Consumer<View> scanDiaries,
-		PriceLookup lookup)
+		FinancePanel.PriceLookup lookup)
 	{
+		super(new BorderLayout(0, 14));
 		this.configs = configs;
-		root.setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
+		setBorder(BorderFactory.createEmptyBorder(16, 18, 16, 18));
 		JPanel header = new JPanel(new BorderLayout(0, 12));
 		title.setFont(title.getFont().deriveFont(Font.BOLD, 16f));
 		title.setForeground(GOLD);
@@ -143,7 +106,7 @@ final class Dashboard
 		runActions.add(start);
 		header.add(runActions, BorderLayout.EAST);
 		header.add(stats, BorderLayout.SOUTH);
-		root.add(header, BorderLayout.NORTH);
+		add(header, BorderLayout.NORTH);
 		JPanel controls = row();
 		JLabel searchLabel = new JLabel("Search");
 		searchLabel.setLabelFor(search);
@@ -152,7 +115,6 @@ final class Dashboard
 		slot.getAccessibleContext().setAccessibleName("Equipment slot");
 		owned.getAccessibleContext().setAccessibleName("Ownership");
 		style.getAccessibleContext().setAccessibleName("Combat style");
-		moneyFilter.getAccessibleContext().setAccessibleName("Ledger entries");
 		controls.add(search);
 		controls.add(filter);
 		controls.add(button("Track another item", this::lookup));
@@ -195,42 +157,13 @@ final class Dashboard
 		equipmentPage.add(footer, BorderLayout.SOUTH);
 		tabs.addTab("Equipment", equipmentPage);
 		tabs.addTab("Loot", review);
-		JPanel finances = row();
-		finances.add(button("Add income", () -> adjust(true)));
-		finances.add(button("Recover Moons", () -> recoverMoons(lookup)));
-		finances.add(button("Log expense", () -> adjust(false)));
-		finances.add(button("Save GP", () -> transfer(false)));
-		finances.add(withdraw);
-		finances.add(moneyFilter);
-		moneyFilter.addActionListener(e -> ledger.showView(view, moneyFilter.getSelectedIndex()));
-		JPanel financeHeader = new JPanel(new BorderLayout(0, 8));
-		JPanel balances = new JPanel(new BorderLayout(0, 7));
-		JPanel walletTotals = new JPanel(new GridLayout(1, 3, 6, 0));
-		walletTotals.add(walletTile("Available", available));
-		walletTotals.add(walletTile("Savings", savings));
-		walletTotals.add(walletTile("GE holds", holds));
-		balances.add(walletTotals, BorderLayout.NORTH);
-		balances.add(profit, BorderLayout.CENTER);
-		financeHeader.add(balances, BorderLayout.NORTH);
-		financeHeader.add(finances, BorderLayout.CENTER);
-		JPanel wallet = new JPanel(new BorderLayout(0, 6));
-		wallet.add(financeHeader, BorderLayout.NORTH);
-		wallet.add(ledger, BorderLayout.CENTER);
-		tabs.addTab("Finances", wallet);
+		finances = new FinancePanel(this, lookup);
+		tabs.addTab("Finances", finances);
 		tabs.addTab("Goals", goals);
-		JPanel audit = row();
-		JLabel historyLabel = new JLabel("Search all runs");
-		historyLabel.setLabelFor(findHistory);
-		audit.add(historyLabel);
-		audit.add(findHistory);
-		audit.add(newer);
-		audit.add(historyCount);
-		audit.add(older);
-		tabs.addTab("History", page(audit, new JScrollPane(history)));
+		tabs.addTab("History", history);
 		tabs.addTab("Drop sources", drops);
-		root.add(tabs, BorderLayout.CENTER);
+		add(tabs, BorderLayout.CENTER);
 		watch(search, this::resetPage);
-		watch(findHistory, () -> showHistoryPage(0));
 		tabs.addChangeListener(e -> renderSelected());
 		for (JComboBox<String> selector : List.of(filter, style, slot, owned))
 		{
@@ -252,29 +185,13 @@ final class Dashboard
 		cards.setLayout(new GridLayout(0, 4, 10, 10));
 	}
 
-	private static JPanel walletTile(String caption, JLabel amount)
-	{
-		JPanel tile = new JPanel(new GridLayout(2, 1));
-		tile.setBackground(RunSetup.SURFACE);
-		tile.setBorder(BorderFactory.createEmptyBorder(4, 10, 4, 10));
-		tile.add(RunSetup.label(caption, 12, RunSetup.MUTED));
-		tile.add(amount);
-		return tile;
-	}
-
-	private static JPanel row()
+	/** Create a left-aligned strip of controls with the spacing used throughout the dashboard. */
+	static JPanel row()
 	{
 		return new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 6));
 	}
 
-	private static JTextArea area()
-	{
-		JTextArea text = new JTextArea();
-		text.setEditable(false);
-		text.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-		return text;
-	}
-
+	/** Let the viewport determine card width so long names cannot force horizontal scrolling. */
 	static JScrollPane gridScroll(JPanel grid)
 	{
 		// Let the viewport size the cards horizontally even with long item names.
@@ -293,6 +210,7 @@ final class Dashboard
 		return scroll;
 	}
 
+	/** Keep the controls visible above the scrolling body of a tab. */
 	private static JPanel page(JPanel controls, JScrollPane body)
 	{
 		JPanel panel = new JPanel(new BorderLayout());
@@ -301,6 +219,7 @@ final class Dashboard
 		return panel;
 	}
 
+	/** Refresh after any edit to a search field, including pastes and programmatic resets. */
 	static void watch(JTextField field, Runnable refresh)
 	{
 		field.getDocument().addDocumentListener(new DocumentListener()
@@ -311,6 +230,7 @@ final class Dashboard
 		});
 	}
 
+	/** Bind a Swing button to an action that does not need the original click event. */
 	static JButton button(String label, Runnable action)
 	{
 		JButton button = new JButton(label);
@@ -318,11 +238,7 @@ final class Dashboard
 		return button;
 	}
 
-	JPanel content()
-	{
-		return root;
-	}
-
+	/** Restore the window on an available screen and apply the newest snapshot received while hidden. */
 	void open()
 	{
 		if (frame == null)
@@ -338,7 +254,7 @@ final class Dashboard
 			{
 				frame.setBounds(saved);
 			}
-			frame.setContentPane(root);
+			frame.setContentPane(this);
 			frame.addComponentListener(new ComponentAdapter()
 			{
 				@Override
@@ -361,6 +277,7 @@ final class Dashboard
 		frame.toFront();
 	}
 
+	/** Remember normal window bounds so maximization does not overwrite the preferred size. */
 	private void saveBounds()
 	{
 		if (frame != null && frame.getExtendedState() == JFrame.NORMAL)
@@ -369,6 +286,7 @@ final class Dashboard
 		}
 	}
 
+	/** Release the drop browser and setup draft before disposing of the native window. */
 	void dispose()
 	{
 		drops.release();
@@ -381,6 +299,10 @@ final class Dashboard
 		}
 	}
 
+	/**
+	 * Keep only the newest snapshot while hidden. Logout and an open setup dialog require immediate
+	 * updates.
+	 */
 	void receive(View next, String message)
 	{
 		if (next != null && (frame == null || !frame.isShowing()) && setupWindow == null)
@@ -391,6 +313,7 @@ final class Dashboard
 		update(next, message);
 	}
 
+	/** Reset controls when the player or run changes and mark the tabs affected by the new snapshot. */
 	void update(View next, String message)
 	{
 		deferred = null;
@@ -400,20 +323,13 @@ final class Dashboard
 		if (reset && previous != null)
 		{
 			closeSetup();
-			historyPage = 0;
 			review.showView(null);
-			ledger.showView(null, 0);
+			finances.clear();
 			goals.showView(null);
 			drops.release();
-			history.setText("");
-			available.setText("");
-			savings.setText("");
-			holds.setText("");
-			profit.updateProfit(null);
+			history.showView(null);
 			cards.removeAll();
 			resetFilters();
-			findHistory.setText("");
-			moneyFilter.setSelectedIndex(0);
 			tabs.setSelectedIndex(0);
 		}
 		if (setupWindow != null && view != null)
@@ -445,6 +361,7 @@ final class Dashboard
 		{
 			return;
 		}
+		// Mark hidden tabs for later. Only the selected tab should rebuild its Swing components.
 		boolean imagesChanged = reset || previous.images.size() != view.images.size();
 		boolean lootChanged = reset || previous.pending != view.pending || previous.lots != view.lots;
 		boolean journalChanged = reset;
@@ -453,7 +370,7 @@ final class Dashboard
 		{
 			Rebuild.Kind kind = view.history.get(i).kind;
 			journalChanged |= kind != ACTIVE_TICKS && kind != GRIND_LOOT;
-			moneyChanged |= kind == PICKUP_VALUE || kind == SUPPLY_COST || kind == GE_BUY || kind == GE_SELL || kind == CREDIT_COINS || kind == ADJUST_GP;
+			moneyChanged |= WalletLedger.isTransaction(kind);
 		}
 		stale[0] |= imagesChanged || !view.catalog.equals(previous.catalog) || !view.permissions.equals(previous.permissions)
 			|| !view.goals.equals(previous.goals) || view.grind != previous.grind
@@ -468,6 +385,7 @@ final class Dashboard
 		renderSelected();
 	}
 
+	/** Refresh the visible tab on demand. Profit can change independently of wallet transactions. */
 	private void renderSelected()
 	{
 		if (tabs.getSelectedComponent() == drops)
@@ -478,7 +396,9 @@ final class Dashboard
 		int selected = tabs.getSelectedIndex();
 		if (selected == 2 && view != null && view.wallet)
 		{
-			profit.updateProfit(view.profit);
+			finances.showView(view, stale[selected]);
+			stale[selected] = false;
+			return;
 		}
 		if (view == null || selected < 0 || !stale[selected])
 		{
@@ -489,20 +409,12 @@ final class Dashboard
 		{
 			case 0: refreshCards(); break;
 			case 1: review.showView(view); break;
-			case 2:
-				available.setForeground(view.shortfall > 0 ? RunSetup.GOLD : RunSetup.MINT);
-				available.setText(view.shortfall > 0 ? String.format("0 GP  ·  %,d short", view.shortfall) : view.gp + " GP");
-				available.setToolTipText(view.shortfall > 0 ? String.format("Next %,d GP covers outstanding costs", view.shortfall) : null);
-				savings.setText(String.format("%,d GP", view.savedGp));
-				holds.setText(String.format("%,d GP", view.reserved));
-				withdraw.setEnabled(!view.savings.isEmpty());
-				ledger.showView(view, moneyFilter.getSelectedIndex());
-				break;
 			case 3: goals.showView(view); break;
-			case 4: refreshJournal(); break;
+			case 4: history.showView(view); break;
 		}
 	}
 
+	/** Clear the equipment search and restore each selector to its first option. */
 	private void resetFilters()
 	{
 		search.setText("");
@@ -512,12 +424,14 @@ final class Dashboard
 		}
 	}
 
+	/** Return to the first equipment page after a filter changes. */
 	private void resetPage()
 	{
 		pageIndex = 0;
 		refreshCards();
 	}
 
+	/** Move by the requested number of pages and scroll back to the first card. */
 	private void changePage(int delta)
 	{
 		pageIndex += delta;
@@ -525,6 +439,7 @@ final class Dashboard
 		cards.scrollRectToVisible(new Rectangle(0, 0, 1, 1));
 	}
 
+	/** Filter the catalog, render the current page and request missing sprites through the view. */
 	private void refreshCards()
 	{
 		cards.removeAll();
@@ -579,12 +494,14 @@ final class Dashboard
 		cards.repaint();
 	}
 
+	/** Open the drop browser at the item selected in Equipment or Goals. */
 	private void showDrops(int id)
 	{
 		drops.select(id, view.name(id));
 		tabs.setSelectedComponent(drops);
 	}
 
+	/** Build one equipment card with its ownership, permission and allowed actions for this snapshot. */
 	private JPanel card(View v, int id)
 	{
 		JPanel card = new JPanel(new BorderLayout(0, 8));
@@ -647,6 +564,7 @@ final class Dashboard
 		return card;
 	}
 
+	/** Ask the player which completed rewards to import. Discard results for a different run or player. */
 	void rewardPreview(View source, boolean diaries, List<Reward> rewards, Map<Integer, String> labels,
 		Map<Integer, AsyncBufferedImage> sprites)
 	{
@@ -696,6 +614,7 @@ final class Dashboard
 		}
 	}
 
+	/** Collect a reason for manual permission changes and submit the action through its original view. */
 	private void itemAction(View v, int id, String name, ItemAction action)
 	{
 		String reason = "";
@@ -715,94 +634,10 @@ final class Dashboard
 		v.edit.accept(s -> action.apply(s, id, name, decision));
 	}
 
-	private static String date(Rebuild.Event event)
-	{
-		return DATE.format(Instant.ofEpochMilli(event.time));
-	}
-
-	private void showHistoryPage(int page)
-	{
-		historyPage = Math.max(0, page);
-		refreshJournal();
-	}
-
-	private void refreshJournal()
-	{
-		if (tabs.getSelectedIndex() != 4)
-		{
-			return;
-		}
-		StringBuilder result = new StringBuilder();
-		int matches = 0;
-		int offset = historyPage * HISTORY_PAGE_SIZE;
-		if (view != null)
-		{
-			String term = findHistory.getText().toLowerCase(Locale.ROOT);
-			int run = view.runCount;
-			for (int i = view.history.size() - 1; i >= 0; i--)
-			{
-				Rebuild.Event e = view.history.get(i);
-				if ((e.kind == GE_BASELINE && e.id == 0) || e.kind == ACTIVE_TICKS || e.kind == GRIND_LOOT)
-				{
-					continue;
-				}
-				boolean money = e.kind == GE_BUY || e.kind == GE_SELL || e.kind == CREDIT_COINS;
-				if (term.isEmpty() && matches < offset)
-				{
-					matches++;
-					if (e.kind == START)
-					{
-						run--;
-					}
-					continue;
-				}
-				boolean transfer = Rebuild.transfer(e);
-				String action = Rebuild.reclaim(e) ? "DEATH FEE" : transfer ? "SAVINGS" : e.kind == MANUAL_UNLOCK && "inventory".equals(e.reference)
-					? "OBTAINED" : e.kind == MANUAL_UNLOCK && "chest".equals(e.reference) ? "CHEST REWARD" : e.kind.name();
-				String line = "Run " + run + "    " + date(e) + "    " + action + "    "
-					+ (e.kind == CLEAR ? "" : money ? String.format("%+,d GP", e.kind == GE_BUY ? -e.amount : e.amount)
-						: e.kind == PICKUP_VALUE ? view.name(e.id) + " × " + e.raw + String.format("    %+,d GP", e.amount)
-						: e.kind == ADJUST_GP || e.kind == SUPPLY_COST ? String.format("%+,d GP", e.amount)
-						: e.kind == BOSS_KC ? "Observed KC " + e.amount
-						: e.kind == GOAL_SETTINGS ? view.name(e.id) + " | Target " + Math.abs(e.amount)
-							+ (e.amount < 0 ? " GP" : " KC") + " | " + e.reference
-						: e.kind == GE_UPDATE || e.kind == GE_BASELINE ? (e.id == 0 ? "" : view.name(e.id) + " | " + e.amount + " GP reported")
-						: e.id < 0 ? view.name(e.id) + (e.kind == CHEST_GOAL ? " · " + Long.bitCount(e.amount) + " selected"
-							: e.kind == COMPLETE_GOAL && e.raw > 0 ? " · " + view.name(e.raw) : "")
-						: e.id == 0 ? e.amount + " GP" : view.name(e.id) + " (#" + e.id + ")" + (e.amount > 0 ? " × " + e.amount : ""))
-					+ "    " + e.note.replace('•', '|') + "\n";
-				if (term.isEmpty() || line.toLowerCase(Locale.ROOT).contains(term))
-				{
-					if (++matches > offset + HISTORY_PAGE_SIZE)
-					{
-						break;
-					}
-					if (matches > offset)
-					{
-						result.append(line);
-					}
-				}
-				if (e.kind == START)
-				{
-					run--;
-				}
-			}
-		}
-		newer.setEnabled(historyPage > 0);
-		older.setEnabled(matches > offset + HISTORY_PAGE_SIZE);
-		historyCount.setText("Page " + (historyPage + 1));
-		JTextArea output = history;
-		String text = result.length() == 0 ? "No matching entries." : result.toString();
-		if (!output.getText().equals(text))
-		{
-			output.setText(text);
-			output.setCaretPosition(0);
-		}
-	}
-
 	volatile Object draft;
 	private JDialog setupWindow;
 
+	/** Invalidate pending scans before disposing of the draft window. */
 	private void closeSetup()
 	{
 		draft = null;
@@ -813,6 +648,7 @@ final class Dashboard
 		}
 	}
 
+	/** Confirm the archive operation using the balances of the run the player is viewing. */
 	private void clearRun()
 	{
 		View current = view;
@@ -835,6 +671,7 @@ final class Dashboard
 		}
 	}
 
+	/** Open the starting-item review and give its asynchronous scans a unique draft identity. */
 	private void setup()
 	{
 		if (setupWindow != null && setupWindow.isDisplayable())
@@ -865,160 +702,7 @@ final class Dashboard
 		dialog.setVisible(true);
 	}
 
-	static boolean showTransaction(Rebuild.Event event, int mode)
-	{
-		if (Rebuild.transfer(event))
-		{
-			return mode == 0 || mode == 5;
-		}
-		switch (mode)
-		{
-			case 0: return true;
-			case 1: return event.kind != START && event.kind != GE_BUY && event.amount > 0;
-			case 2: return event.kind == GE_BUY || event.amount < 0;
-			case 3: return event.kind == ADJUST_GP;
-			case 4: return event.kind == GE_BUY || event.kind == GE_SELL;
-			case 6: return event.kind == PICKUP_VALUE || event.kind == CREDIT_COINS;
-			case 7: return event.kind == SUPPLY_COST && !Rebuild.reclaim(event);
-			case 8: return Rebuild.reclaim(event);
-			default: return false;
-		}
-	}
-
-	private void recoverMoons(PriceLookup lookup)
-	{
-		View v = view;
-		Map<Rebuild.Event, List<Rebuild.Event>> missed = LunarRewards.missed(v.history, v.pending);
-		if (missed.isEmpty())
-		{
-			alert("No fully uncredited Lunar Chests were found in this run.");
-			return;
-		}
-		Set<Integer> ids = new HashSet<>();
-		missed.forEach((roll, drops) ->
-		{
-			if (roll.kind == LOOT)
-			{
-				drops.forEach(drop -> ids.add(drop.id));
-			}
-		});
-		lookup.read(ids, prices ->
-		{
-			if (view != null && view.run == v.run && view.player.equals(v.player))
-			{
-				showMoons(v, missed, prices);
-			}
-		});
-	}
-
-	private void showMoons(View v, Map<Rebuild.Event, List<Rebuild.Event>> missed, Map<Integer, Long> prices)
-	{
-		Map<Rebuild.Event, Long> values = new LinkedHashMap<>();
-		missed.forEach((roll, drops) ->
-		{
-			long value = LunarRewards.value(roll, drops, prices);
-			if (value > 0)
-			{
-				values.put(roll, value);
-			}
-		});
-		if (values.isEmpty())
-		{
-			alert("No prices available for these chests. Try again later.");
-			return;
-		}
-		List<Rebuild.Event> rolls = new ArrayList<>(values.keySet());
-		String[] labels = rolls.stream().map(roll -> date(roll) + (roll.kind == LOOT ? "    Est. " : "    ")
-			+ String.format("%,d GP    ", values.get(roll))
-			+ (missed.get(roll).size() == 1 ? v.name(missed.get(roll).get(0).id) : missed.get(roll).size() + " stacks"))
-			.toArray(String[]::new);
-		JList<String> list = new JList<>(labels);
-		list.setVisibleRowCount(Math.min(8, rolls.size()));
-		JLabel total = new JLabel("0 GP");
-		list.addListSelectionListener(e -> total.setText(String.format("%,d GP",
-			Arrays.stream(list.getSelectedIndices()).mapToLong(i -> values.get(rolls.get(i))).sum())));
-		if (confirm("Recover Moons", new Object[]{"Select only chests you kept in full and haven't credited manually.",
-			"Estimates use current prices and exclude unpriced items.", new JScrollPane(list), total}))
-		{
-			int[] selected = list.getSelectedIndices();
-			v.edit.accept(s ->
-			{
-				for (int i : selected)
-				{
-					LunarRewards.recover(s, rolls.get(i), missed.get(rolls.get(i)), prices);
-				}
-			});
-		}
-	}
-
-	private void adjust(boolean income)
-	{
-		View v = view;
-		JTextField amount = new JTextField();
-		JTextField reason = new JTextField();
-		String title = income ? "Add income" : "Log expense";
-		ChangeCard preview = ChangeCard.wallet(v, amount, income);
-		while (confirm(title, new Object[]{preview, "Amount (GP, k or m)", amount,
-			income ? "Source (optional)" : "Reason (optional)", reason}))
-		{
-			try
-			{
-				long value = RunSetup.parseGP(amount.getText());
-				String note = reason.getText().trim();
-				if (value == 0 || (income ? value > Long.MAX_VALUE - v.balance : value > v.balance))
-				{
-					throw new NumberFormatException();
-				}
-				v.edit.accept(s -> s.apply(Rebuild.Event.action(ADJUST_GP, 0, income ? value : -value, "",
-					note.isBlank() ? title : note)));
-				return;
-			}
-			catch (NumberFormatException ex)
-			{
-				alert(income ? "Enter a positive GP amount." : "Enter a positive amount within your available GP.");
-			}
-		}
-	}
-
-	private void transfer(boolean withdrawing)
-	{
-		View v = view;
-		JComboBox<String> pots = new JComboBox<>();
-		pots.setEditable(!withdrawing);
-		v.savings.keySet().stream().sorted(String.CASE_INSENSITIVE_ORDER).forEach(pots::addItem);
-		JLabel balance = new JLabel();
-		Runnable showBalance = () -> balance.setText(String.format("In this pot: %,d GP",
-			v.savings.getOrDefault(String.valueOf(pots.getSelectedItem()), 0L)));
-		if (pots.getItemCount() > 0)
-		{
-			showBalance.run();
-		}
-		pots.addActionListener(e -> showBalance.run());
-		JTextField amount = new JTextField();
-		String title = withdrawing ? "Withdraw GP" : "Save GP";
-		ChangeCard preview = ChangeCard.wallet(v, amount, withdrawing);
-		while (confirm(title, new Object[]{preview, withdrawing ? "Savings pot" : "Choose or name a pot",
-			pots, balance, "Amount (GP, k or m)", amount}))
-		{
-			String name = (withdrawing ? pots.getSelectedItem() : pots.getEditor().getItem()).toString().strip();
-			try
-			{
-				long value = RunSetup.parseGP(amount.getText());
-				if (name.isEmpty() || name.length() > 40 || value == 0
-					|| value > (withdrawing ? v.savings.getOrDefault(name, 0L) : v.balance))
-				{
-					throw new NumberFormatException();
-				}
-				v.edit.accept(s -> s.moveSavings(name, value, withdrawing));
-				return;
-			}
-			catch (NumberFormatException ex)
-			{
-				alert("Use a pot name of 1–40 characters and a positive amount within the balance.");
-			}
-		}
-	}
-
+	/** Ask for a priced item name or ID and delegate the search to the client thread. */
 	private void lookup()
 	{
 		View v = view;
@@ -1029,6 +713,7 @@ final class Dashboard
 		}
 	}
 
+	/** Render canonical item choices with their sprites and allow a single selection. */
 	static JList<Integer> itemResults(Map<Integer, String> matches, Map<Integer, AsyncBufferedImage> sprites)
 	{
 		JList<Integer> list = new JList<>(matches.keySet().toArray(new Integer[0]));
@@ -1055,6 +740,7 @@ final class Dashboard
 		return list;
 	}
 
+	/** Add the chosen item to the catalog without granting permission to use it. */
 	void choose(Map<Integer, String> matches, Map<Integer, AsyncBufferedImage> sprites,
 		Consumer<Consumer<Rebuild>> edit)
 	{
@@ -1074,12 +760,14 @@ final class Dashboard
 		}
 	}
 
-	private boolean confirm(String title, Object body)
+	/** Return true only when the player explicitly accepts the dialog. */
+	boolean confirm(String title, Object body)
 	{
 		return JOptionPane.showOptionDialog(frame != null && frame.isShowing() ? frame : null, body, title,
 			JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE, null, new String[]{title, "Cancel"}, title) == 0;
 	}
 
+	/** Display an informational message owned by the dashboard window. */
 	void alert(String message)
 	{
 		JOptionPane.showMessageDialog(frame, message, "Main Man Mode", JOptionPane.INFORMATION_MESSAGE);

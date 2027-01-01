@@ -12,7 +12,7 @@ public class EventJournalTest
 	public void partialAndFullPagesCanBeSavedAfterMoreAppends() throws Exception
 	{
 		Rebuild state = new Rebuild();
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		List<Rebuild.Event> initial = state.historySnapshot();
 		for (int i = 1; i < 256; i++)
 		{
@@ -42,7 +42,7 @@ public class EventJournalTest
 	public void publishedPageCannotBeMutated()
 	{
 		Rebuild state = new Rebuild();
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		state.historySnapshot().clear();
 	}
 }

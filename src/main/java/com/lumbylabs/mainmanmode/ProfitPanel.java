@@ -32,6 +32,7 @@ final class ProfitPanel extends JPanel
 		add(Dashboard.button("Breakdown", this::details), BorderLayout.EAST);
 	}
 
+	/** Pair a session metric caption with its changing value. */
 	private static JPanel metric(String label, JLabel amount)
 	{
 		JPanel panel = new JPanel(new GridLayout(2, 1));
@@ -44,6 +45,7 @@ final class ProfitPanel extends JPanel
 		return panel;
 	}
 
+	/** Refresh the three session totals only when their snapshot changes. */
 	void updateProfit(SessionProfit.Snapshot next)
 	{
 		if (current == next)
@@ -64,18 +66,21 @@ final class ProfitPanel extends JPanel
 		profit.setForeground(next.net() < 0 ? new Color(255, 145, 126) : RunSetup.MINT);
 	}
 
+	/** Mark a displayed GP total as partial if any prices were unavailable. */
 	private static void amount(JLabel label, long gp, boolean partial)
 	{
 		label.setText(String.format("%,d GP", gp) + (partial ? " (partial)" : ""));
 		label.setToolTipText(label.getText() + (partial ? " · Missing prices excluded" : ""));
 	}
 
+	/** Add one cost category and its GP value to the breakdown. */
 	private static void line(JPanel panel, String label, long gp)
 	{
 		panel.add(new JLabel(label));
 		panel.add(new JLabel(String.format("%,d GP", gp), SwingConstants.RIGHT));
 	}
 
+	/** Show the current session's income and cost categories without modifying wallet history. */
 	private void details()
 	{
 		if (current == null)

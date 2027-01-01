@@ -11,6 +11,7 @@ final class LootLot
 	long remaining;
 	long creditedGp; // -1 for old or Drop only pickups
 
+	/** Return a lot with fewer units eligible for historical sale replay, preserving the original credit. */
 	LootLot remove(long quantity)
 	{
 		Rebuild.require(quantity > 0 && quantity <= remaining);

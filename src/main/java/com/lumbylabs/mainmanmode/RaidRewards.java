@@ -43,6 +43,7 @@ final class RaidRewards
 			this.items = items;
 		}
 
+		/** Map a Loot Tracker source to its raid chest definition. */
 		static Raid source(String name)
 		{
 			for (Raid raid : values())
@@ -61,6 +62,7 @@ final class RaidRewards
 	private int actionTick = -1;
 	private int selected;
 
+	/** Retain the stacks offered by the raid chest until the player takes or banks them. */
 	void preview(Raid raid, List<LootSession.Stack> stacks)
 	{
 		if (this.raid == raid)
@@ -77,6 +79,7 @@ final class RaidRewards
 		}
 	}
 
+	/** Remember the claim action and item selection for the next reward container update. */
 	void click(int component, String option, int item, int tick)
 	{
 		actionTick = -1;
@@ -102,11 +105,13 @@ final class RaidRewards
 		actionTick = tick;
 	}
 
+	/** Listen only to the active raid's reward container while it still holds previewed items. */
 	boolean watching(int container)
 	{
 		return raid != null && raid.container == container && !remaining.isEmpty();
 	}
 
+	/** Compare remaining stacks with the preview and send verified withdrawals to the loot session. */
 	boolean changed(LootSession loot, Rebuild state, int tick, long time, IntUnaryOperator count, boolean auto)
 	{
 		boolean collect = actionTick >= 0 && tick >= actionTick && tick - actionTick <= 8;
@@ -133,6 +138,7 @@ final class RaidRewards
 		return loot.receive(state, tick, time, raid.name, claimed, RewardSource.CLAIMED, auto);
 	}
 
+	/** Copy the original item's identity and valuation for a partial claim. */
 	private static LootSession.Stack withQuantity(LootSession.Stack stack, int quantity)
 	{
 		return new LootSession.Stack(stack.getRaw(), stack.getId(), quantity, stack.getPrice(), stack.isGear());

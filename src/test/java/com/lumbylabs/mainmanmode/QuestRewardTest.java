@@ -26,7 +26,7 @@ public class QuestRewardTest
 	public void completedQuestGrantsTwoRewardsAndNoWealth() throws Exception
 	{
 		assertTrue(bloodMoon().isEmpty());
-		state.start(Rebuild.MODE, List.of(), 123);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 123);
 		assertTrue(QuestReward.scan(state, q -> QuestState.NOT_STARTED).isEmpty());
 		assertEquals(2, bloodMoon().size());
 		assertFalse(state.unlocked(ItemID.SUNSPEAR));
@@ -45,7 +45,7 @@ public class QuestRewardTest
 	@Test
 	public void partialSelectionAndStalePreviewRespectManualLocks()
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		Reward spear = bloodMoon().stream().filter(r -> r.id == ItemID.SUNSPEAR).findFirst().get();
 		spear.grant(state);
 		assertFalse(state.unlocked(ItemID.HALLOWED_FLAIL));
@@ -64,10 +64,10 @@ public class QuestRewardTest
 		SwingUtilities.invokeAndWait(() ->
 		{
 			AtomicReference<View> scanned = new AtomicReference<>();
-			Dashboard dashboard = new Dashboard(null, scanned::set, ignored -> {});
+			Dashboard dashboard = TestFixtures.dashboard(scanned::set, ignored -> {});
 			View view = DashboardTest.fixture();
 			dashboard.update(view, "");
-			JButton scan = DashboardTest.find(dashboard.content(), JButton.class).stream()
+			JButton scan = DashboardTest.find(dashboard, JButton.class).stream()
 				.filter(button -> "Scan quest rewards".equals(button.getText())).findFirst().get();
 			assertTrue(scan.getParent().isVisible());
 			scan.doClick(0);

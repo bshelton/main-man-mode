@@ -20,16 +20,19 @@ final class Gear
 		ItemID.GRACEFUL_GLOVES_FREMENNIK_WORN, ItemID.GRACEFUL_GLOVES_FREMENNIK,
 		ItemID.GRACEFUL_BOOTS_FREMENNIK_WORN, ItemID.GRACEFUL_BOOTS_FREMENNIK);
 
+	/** Map known worn aliases to their inventory form while keeping distinct recolours separate. */
 	static int inventoryId(int id)
 	{
 		return WORN.getOrDefault(id, id);
 	}
 
+	/** Check whether this inventory item needs a separate worn alias. */
 	static boolean hasWornForm(int id)
 	{
 		return WORN.containsValue(id);
 	}
 
+	/** Apply RuneLite's item mapping followed by the plugin's missing worn aliases. */
 	static int canonicalize(ItemManager items, int raw)
 	{
 		return inventoryId(items.canonicalize(raw));
@@ -40,8 +43,10 @@ final class Gear
 		ItemID.RUNE_SCIMITAR, ItemID.DRAGON_SCIMITAR, ItemID.ABYSSAL_WHIP, ItemID.DRAGON_BOOTS,
 		ItemID.AMULET_OF_GLORY, ItemID.MAGIC_SHORTBOW, ItemID.MYSTIC_ROBE_TOP, ItemID.BANDOS_CHESTPLATE);
 
-	// The display catalog is only a starting point. Use the same classification for
-	// GE offers and personal drop candidates, including items outside that catalog.
+	/**
+	 * Classify gear consistently for purchase restrictions and drops, including items outside the starter
+	 * catalog.
+	 */
 	static boolean matches(ItemManager items, int id)
 	{
 		if (Gauntlet.temporary(id))
@@ -62,12 +67,14 @@ final class Gear
 		return hasEquipAction(item.isStackable(), item.getInventoryActions());
 	}
 
+	/** Require equipment metadata and exclude ammunition from the gear rules. */
 	static boolean isGear(ItemStats stats)
 	{
 		return stats != null && stats.isEquipable() && stats.getEquipment() != null
 			&& stats.getEquipment().getSlot() != EquipmentInventorySlot.AMMO.getSlotIdx();
 	}
 
+	/** Use inventory options as a fallback for nonstackable items missing equipment metadata. */
 	static boolean hasEquipAction(boolean stackable, String[] actions)
 	{
 		// Avoid treating stacks of ammunition as gear when slot metadata is missing.
@@ -84,6 +91,7 @@ final class Gear
 		return false;
 	}
 
+	/** Recognize the equipment verbs used by supported item menus. */
 	static boolean equipAction(String action)
 	{
 		return "Wear".equalsIgnoreCase(action) || "Wield".equalsIgnoreCase(action) || "Equip".equalsIgnoreCase(action);

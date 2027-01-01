@@ -20,7 +20,7 @@ public class LootReconciliationTest
 	@Before
 	public void start()
 	{
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 	}
 
 	private Rebuild replay() throws Exception
@@ -32,7 +32,7 @@ public class LootReconciliationTest
 
 	private String drop(int tick)
 	{
-		session.receive(state, tick, 1000L + tick, "Dragon", List.of(new LootSession.Stack(id, id, 10, 20, false)));
+		TestFixtures.receiveNpcLoot(session, state, tick, 1000L + tick, "Dragon", List.of(new LootSession.Stack(id, id, 10, 20, false)));
 		return state.history.get(state.history.size() - 1).reference;
 	}
 
@@ -44,7 +44,7 @@ public class LootReconciliationTest
 	@Test
 	public void dropOnlyIgnoresStartingStockTransfersAndUnequipsButLearnsNewSupplies() throws Exception
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		inventory(1, 5, false);
 		assertFalse(state.unlocked(id));
 		inventory(2, 12, true);
@@ -65,21 +65,21 @@ public class LootReconciliationTest
 	@Test
 	public void dropOnlyUnlocksPickedSuppliesAndCoinsWithoutCreatingIncome() throws Exception
 	{
-		state.start("Drop only", List.of(), 0);
+		TestFixtures.startRun(state, "Drop only", List.of(), 0);
 		inventory(1, 0, false);
 		drop(2);
 		assertFalse(state.unlocked(id));
 		int coins = ItemID.COINS;
-		session.receive(state, 3, 1003, "Dragon", List.of(new LootSession.Stack(coins, coins, 50, 1, false)));
-		held.take(id, 4, true);
-		held.take(coins, 4, true);
+		TestFixtures.receiveNpcLoot(session, state, 3, 1003, "Dragon", List.of(new LootSession.Stack(coins, coins, 50, 1, false)));
+		TestFixtures.take(held, id, 4, true);
+		TestFixtures.take(held, coins, 4, true);
 		Map<Integer, Long> amounts = Map.of(id, 10L, coins, 50L);
 		held.update(INVENTORY, amounts, amounts, 5, false, state);
 		Rebuild loaded = replay();
 		assertEquals(0, loaded.balance);
 		assertTrue(loaded.unlocked(id));
 		assertEquals(2, loaded.lots.size());
-		assertEquals("250", held.pickedEstimate());
+		assertEquals("250", held.profit.snapshot().pickedText());
 	}
 
 	@Test
@@ -89,13 +89,13 @@ public class LootReconciliationTest
 		inventory(1, 0, false);
 		for (int tick = 2; tick <= 3; tick++)
 		{
-			session.receive(state, tick, 1000 + tick, "Dragon", List.of(new LootSession.Stack(coins, coins, 100, 1, false)));
+			TestFixtures.receiveNpcLoot(session, state, tick, 1000 + tick, "Dragon", List.of(new LootSession.Stack(coins, coins, 100, 1, false)));
 		}
-		held.take(coins, 4, true);
+		TestFixtures.take(held, coins, 4, true);
 		held.update(INVENTORY, Map.of(coins, 150L), Map.of(coins, 150L), 5, false, state);
 		held.update(INVENTORY, Map.of(coins, 150L), Map.of(coins, 150L), 6, false, state);
 		assertEquals(150, replay().balance);
-		assertEquals("150", held.pickedEstimate());
+		assertEquals("150", held.profit.snapshot().pickedText());
 		assertEquals("200", session.estimate());
 	}
 
@@ -104,8 +104,8 @@ public class LootReconciliationTest
 	{
 		int helm = ItemID.RUNE_FULL_HELM;
 		inventory(1, 0, false);
-		session.receive(state, 2, 1002, "Slayer", List.of(new LootSession.Stack(helm, helm, 1, 20000, true)));
-		held.take(helm, 3, true);
+		TestFixtures.receiveNpcLoot(session, state, 2, 1002, "Slayer", List.of(new LootSession.Stack(helm, helm, 1, 20000, true)));
+		TestFixtures.take(held, helm, 3, true);
 		held.update(INVENTORY, Map.of(helm, 1L), Map.of(helm, 1L), 4, false, state);
 		assertTrue(state.pending.isEmpty());
 		assertTrue(replay().unlocked(helm));
@@ -119,8 +119,8 @@ public class LootReconciliationTest
 	{
 		int coins = ItemID.COINS;
 		held.update(INVENTORY, Map.of(coins, 20L), Map.of(coins, 20L), 1, false, state);
-		session.receive(state, 2, 1002, "Slayer", List.of(new LootSession.Stack(coins, coins, 125, 1, false)));
-		held.take(coins, 3, true);
+		TestFixtures.receiveNpcLoot(session, state, 2, 1002, "Slayer", List.of(new LootSession.Stack(coins, coins, 125, 1, false)));
+		TestFixtures.take(held, coins, 3, true);
 		for (int i = 0; i < 2; i++)
 		{
 			held.update(INVENTORY, Map.of(coins, 145L), Map.of(coins, 145L), 4, false, state);
@@ -135,7 +135,7 @@ public class LootReconciliationTest
 	{
 		inventory(1, 0, false);
 		String ref = drop(2);
-		held.take(id, 3, false);
+		TestFixtures.take(held, id, 3, false);
 		inventory(4, 10, false);
 		assertTrue(state.pending.containsKey(ref));
 		assertTrue(state.lots.isEmpty());
@@ -147,7 +147,7 @@ public class LootReconciliationTest
 		inventory(1, 0, false);
 		String old = drop(2);
 		String recent = drop(205);
-		held.take(id, 206, true);
+		TestFixtures.take(held, id, 206, true);
 		inventory(207, 10, false);
 		assertTrue(state.pending.containsKey(old));
 		assertTrue(state.lots.containsKey(recent));
@@ -159,7 +159,7 @@ public class LootReconciliationTest
 		inventory(1, 0, false);
 		drop(2);
 		drop(3);
-		held.take(id, 4, true);
+		TestFixtures.take(held, id, 4, true);
 		inventory(5, 10, false);
 		assertEquals(1, state.pending.size());
 		assertEquals(1, state.lots.size());
@@ -171,7 +171,7 @@ public class LootReconciliationTest
 		String ref = drop(1);
 		held.update(BANK, Map.of(id, 15L), Map.of(), 2, true, state);
 		inventory(3, 5, true);
-		held.take(id, 4, true);
+		TestFixtures.take(held, id, 4, true);
 		inventory(5, 15, true);
 		assertTrue(state.pending.containsKey(ref));
 		assertFalse(state.unlocked(id));
@@ -184,7 +184,7 @@ public class LootReconciliationTest
 	{
 		inventory(1, 15, false);
 		String ref = drop(2);
-		held.take(id, 3, true);
+		TestFixtures.take(held, id, 3, true);
 		inventory(4, 19, false);
 		inventory(4, 19, false);
 		assertTrue(state.pending.isEmpty());
@@ -204,7 +204,7 @@ public class LootReconciliationTest
 		assertEquals(0, replay().availableGp());
 		inventory(1, 0, false);
 		drop(2);
-		held.take(id, 3, true);
+		TestFixtures.take(held, id, 3, true);
 		inventory(4, 10, false);
 		assertEquals(50, replay().availableGp());
 		assertEquals(0, replay().shortfall());
@@ -215,8 +215,8 @@ public class LootReconciliationTest
 	{
 		int gear = ItemID.RUNE_FULL_HELM;
 		inventory(1, 0, false);
-		session.receive(state, 2, 1002, "Boss", List.of(new LootSession.Stack(gear, gear, 1, 0, true)));
-		held.take(gear, 3, true);
+		TestFixtures.receiveNpcLoot(session, state, 2, 1002, "Boss", List.of(new LootSession.Stack(gear, gear, 1, 0, true)));
+		TestFixtures.take(held, gear, 3, true);
 		held.update(INVENTORY, Map.of(gear, 1L), Map.of(gear, 1L), 4, false, state);
 		assertTrue(replay().unlocked(gear));
 		assertEquals(0, replay().availableGp());
@@ -244,12 +244,12 @@ public class LootReconciliationTest
 	{
 		inventory(1, 0, false);
 		drop(2);
-		held.take(ItemID.COINS, 3, true);
+		TestFixtures.take(held, ItemID.COINS, 3, true);
 		inventory(4, 2, false);
-		held.take(id, 5, true);
+		TestFixtures.take(held, id, 5, true);
 		inventory(18, 3, false);
 		drop(19);
-		held.take(id, 20, true);
+		TestFixtures.take(held, id, 20, true);
 		inventory(21, 4, false);
 		assertEquals(1, state.lots.size());
 		assertEquals(1, state.pending.size());
@@ -262,9 +262,9 @@ public class LootReconciliationTest
 		int canonical = ItemID.RUNE_FULL_HELM;
 		LootSession.Stack first = new LootSession.Stack(raw, canonical, 1, 200, true);
 		LootSession.Stack second = new LootSession.Stack(id, id, 10, 20, false);
-		assertTrue(session.receive(state, 5, 1000, "NPC", List.of(first, second)));
-		assertFalse(session.receive(state, 5, 1001, "NPC", List.of(second, first)));
-		assertFalse(new LootSession().receive(replay(), 5, 1000, "NPC", List.of(second, first)));
+		assertTrue(TestFixtures.receiveNpcLoot(session, state, 5, 1000, "NPC", List.of(first, second)));
+		assertFalse(TestFixtures.receiveNpcLoot(session, state, 5, 1001, "NPC", List.of(second, first)));
+		assertFalse(TestFixtures.receiveNpcLoot(new LootSession(), replay(), 5, 1000, "NPC", List.of(second, first)));
 		Rebuild.Event pending = state.pending.values().stream().filter(e -> e.id == canonical).findFirst().get();
 		state.confirmPickup(pending.reference, 1);
 		assertEquals(raw, replay().lots.get(pending.reference).getDrop().raw);
@@ -278,8 +278,8 @@ public class LootReconciliationTest
 		int gear = ItemID.RUNE_FULL_HELM;
 		state.apply(Rebuild.Event.action(Rebuild.Kind.MANUAL_UNLOCK, gear, 0, "", "test"));
 		List<LootSession.Stack> loot = List.of(new LootSession.Stack(gear, gear, 1, 500, true));
-		session.receive(state, 1, 1, "NPC", loot);
-		session.receive(state, 2, 2, "NPC", loot);
+		TestFixtures.receiveNpcLoot(session, state, 1, 1, "NPC", loot);
+		TestFixtures.receiveNpcLoot(session, state, 2, 2, "NPC", loot);
 		for (String ref : List.copyOf(state.pending.keySet()))
 		{
 			state.confirmPickup(ref, 1);
@@ -294,7 +294,7 @@ public class LootReconciliationTest
 	{
 		int gear = ItemID.RUNE_FULL_HELM;
 		List<LootSession.Stack> loot = List.of(new LootSession.Stack(gear, gear, 1, 500, true));
-		session.receive(state, 1, 1, "NPC", loot);
+		TestFixtures.receiveNpcLoot(session, state, 1, 1, "NPC", loot);
 		String old = state.pending.keySet().iterator().next();
 		state.apply(Rebuild.Event.action(Rebuild.Kind.MANUAL_UNLOCK, gear, 0, "", ""));
 		state.apply(Rebuild.Event.action(Rebuild.Kind.REVOKE, gear, 0, "", ""));
@@ -302,7 +302,7 @@ public class LootReconciliationTest
 		loaded.confirmPickup(old, 1);
 		assertFalse(loaded.unlocked(gear));
 		assertEquals(1, loaded.lots.get(old).getRemaining());
-		session.receive(loaded, 2, 2, "NPC", loot);
+		TestFixtures.receiveNpcLoot(session, loaded, 2, 2, "NPC", loot);
 		loaded.confirmPickup(loaded.pending.keySet().iterator().next(), 1);
 		assertTrue(loaded.unlocked(gear));
 		assertEquals(2, loaded.lots.size());
@@ -326,7 +326,7 @@ public class LootReconciliationTest
 	{
 		int bones = ItemID.DRAKE_BONES;
 		inventory(1, 0, false);
-		session.receive(state, 2, 1002, "Drake", List.of(new LootSession.Stack(bones, bones, 1, 4000, false)));
+		TestFixtures.receiveNpcLoot(session, state, 2, 1002, "Drake", List.of(new LootSession.Stack(bones, bones, 1, 4000, false)));
 		assertFalse(held.sackChanged(raw -> 7, 2, false, state));
 		held.take(bones, bones, 3, true, 7);
 		assertFalse(held.sackChanged(raw -> 7, 3, false, state));
@@ -343,15 +343,15 @@ public class LootReconciliationTest
 	@Test
 	public void sackRejectsTransfersExpiredClicksAndUnmatchedBones()
 	{
-		held.take(id, 1, true);
+		TestFixtures.take(held, id, 1, true);
 		held.sackChanged(raw -> 1, 2, false, state);
 		drop(3);
-		held.take(id, 4, true);
+		TestFixtures.take(held, id, 4, true);
 		held.sackChanged(raw -> 1, 5, true, state);
 		held.sackChanged(raw -> 1, 6, false, state);
-		held.take(id, 7, true);
+		TestFixtures.take(held, id, 7, true);
 		held.sackChanged(raw -> 1, 16, false, state);
-		held.take(id, 17, false);
+		TestFixtures.take(held, id, 17, false);
 		held.sackChanged(raw -> 1, 18, false, state);
 		assertEquals(0, held.profit.snapshot().net());
 		assertEquals(0, state.balance);

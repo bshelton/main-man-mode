@@ -32,6 +32,7 @@ final class QuestReward
 		Map.entry(THE_FREMENNIK_ISLES, List.of(ItemID.FRIS_KINGLY_HELM)),
 		Map.entry(UNDERGROUND_PASS, List.of(ItemID.IBANSTAFF)));
 
+	/** Collect supported quest rewards for review based on the current run and quest completion state. */
 	static List<Reward> scan(Rebuild state, Function<Quest, QuestState> read)
 	{
 		List<Reward> results = new ArrayList<>();

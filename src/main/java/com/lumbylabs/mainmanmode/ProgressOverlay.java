@@ -28,13 +28,14 @@ final class ProgressOverlay extends OverlayPanel
 		setClearChildren(false);
 	}
 
-	// Include ticks since the last journal checkpoint without writing more events.
+	/** Include time since the last journal checkpoint without recording extra tick events. */
 	void updateRate(View snapshot, int pendingTicks)
 	{
 		Grinds.Goal goal = snapshot == null ? null : snapshot.active;
 		rate = goal == null ? "—" : killsPerHour(goal, pendingTicks);
 	}
 
+	/** Compute the session rate from elapsed ticks or show a dash when counts are unavailable. */
 	static String killsPerHour(Grinds.Goal goal, int pendingTicks)
 	{
 		long ticks = goal.getSessionTicks() + pendingTicks;
@@ -42,6 +43,7 @@ final class ProgressOverlay extends OverlayPanel
 			goal.getSession().getKills() * (double) TimeUnit.HOURS.toMillis(1) / Constants.GAME_TICK_LENGTH / ticks);
 	}
 
+	/** Show only active grinds and reuse the prepared panel until its goal, layout or rate changes. */
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
@@ -67,6 +69,7 @@ final class ProgressOverlay extends OverlayPanel
 		return super.render(graphics);
 	}
 
+	/** Rebuild the overlay lines for the selected compact or full layout. */
 	private void refresh(View snapshot)
 	{
 		panelComponent.getChildren().clear();

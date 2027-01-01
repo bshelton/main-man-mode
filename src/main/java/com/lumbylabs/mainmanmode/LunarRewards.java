@@ -17,8 +17,7 @@ import net.runelite.api.widgets.WidgetUtil;
 // journal entries on collection so a claim never counts as a second chest.
 final class LunarRewards
 {
-	// Without an active grind only the individual LOOT rows were saved.
-	// Group by the original chest reference so a partial claim excludes the whole roll.
+	/** Group LOOT rows by chest reference so a partial claim excludes the whole roll from recovery. */
 	static Map<Rebuild.Event, List<Rebuild.Event>> missed(List<Rebuild.Event> history, List<Rebuild.Event> pending)
 	{
 		Set<Rebuild.Event> outstanding = new HashSet<>(pending);
@@ -58,6 +57,10 @@ final class LunarRewards
 		return result;
 	}
 
+	/**
+	 * Prefer the journaled roll value. Otherwise estimate the stacks with available prices and reject
+	 * overflow.
+	 */
 	static long value(Rebuild.Event roll, List<Rebuild.Event> drops, Map<Integer, Long> prices)
 	{
 		if (roll.kind == Rebuild.Kind.GRIND_LOOT)
@@ -80,6 +83,7 @@ final class LunarRewards
 		return total;
 	}
 
+	/** Record a confirmed adjustment and close the associated pending drops to prevent repeat recovery. */
 	static void recover(Rebuild state, Rebuild.Event roll, List<Rebuild.Event> drops, Map<Integer, Long> prices)
 	{
 		long amount = value(roll, drops, prices);
@@ -102,6 +106,7 @@ final class LunarRewards
 	private boolean bankAll;
 	private boolean closed;
 
+	/** Forget the chest preview and any pending claim when the reward context ends. */
 	void reset()
 	{
 		preview.clear();
@@ -110,11 +115,13 @@ final class LunarRewards
 		actionTick = -1;
 	}
 
+	/** Store a previewed drop and its price until the player claims it. */
 	void remember(Rebuild.Event drop, long price)
 	{
 		preview.put(drop, price);
 	}
 
+	/** Record the selected item or bulk action so later container changes can be attributed to the player. */
 	void click(int component, String option, int item, int tick)
 	{
 		if (preview.isEmpty() || WidgetUtil.componentToInterface(component) != InterfaceID.PMOON_REWARD)
@@ -157,13 +164,13 @@ final class LunarRewards
 		actionTick = tick;
 	}
 
-	// Bank All can close the interface without sending an empty reward container.
-	// Prefer an actual container update, including partial or unsuccessful transfers.
+	/** Allow a Bank All fallback on close while giving real container updates priority. */
 	void screenClosed()
 	{
 		closed = bankAll;
 	}
 
+	/** Finish a pending Bank All claim when closing the interface hid the last stack changes. */
 	boolean settleClosed(Rebuild state, SessionProfit profit, int tick)
 	{
 		if (!closed || tick <= actionTick || tick - actionTick > 8)
@@ -175,12 +182,14 @@ final class LunarRewards
 		return state.history.size() != before;
 	}
 
+	/** Check whether the item and tick fall within the current claim action. */
 	boolean matches(Rebuild.Event drop, int tick)
 	{
 		return actionTick >= 0 && tick >= actionTick && tick - actionTick <= 8
 			&& (selected == 0 || selected == drop.raw) && preview.containsKey(drop);
 	}
 
+	/** Reconcile remaining chest quantities and credit only the portion covered by the player's action. */
 	void changed(Rebuild state, SessionProfit profit, int tick, IntUnaryOperator count)
 	{
 		bankAll = false;

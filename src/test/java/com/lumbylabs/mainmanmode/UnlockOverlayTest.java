@@ -29,7 +29,7 @@ public class UnlockOverlayTest
 		Graphics2D g = image.createGraphics();
 		try
 		{
-			state.start(Rebuild.MODE, List.of(ItemID.RUNE_PLATEBODY), 0);
+			TestFixtures.startRun(state, Rebuild.MODE, List.of(ItemID.RUNE_PLATEBODY), 0);
 			View initial = view();
 			overlay.update(null, initial, i -> null);
 			assertNull(overlay.render(g));
@@ -51,7 +51,7 @@ public class UnlockOverlayTest
 			overlay.update(unlocked, view(), i -> null);
 			clock.addAndGet(4_000_000_000L);
 			assertNull(overlay.render(g));
-			state.start("Drop only", List.of(id), 0);
+			TestFixtures.startRun(state, "Drop only", List.of(id), 0);
 			overlay.update(unlocked, view(), i -> null);
 			assertNull(overlay.render(g));
 		}
@@ -69,7 +69,7 @@ public class UnlockOverlayTest
 			@Override
 			public boolean unlockNotifications() { return false; }
 		}, clock::get);
-		state.start(Rebuild.MODE, List.of(), 0);
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
 		View old = view();
 		ItemAction.UNLOCK.apply(state, id, "Helm", "");
 		overlay.update(old, view(), i -> { throw new AssertionError(); });

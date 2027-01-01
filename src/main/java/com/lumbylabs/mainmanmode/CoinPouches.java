@@ -22,6 +22,10 @@ final class CoinPouches
 	private int opening;
 	private int tick;
 
+	/**
+	 * Recognize pouch drops even when automatic credit is disabled. Only enabled drops increase
+	 * eligibility.
+	 */
 	boolean record(int raw, int quantity, boolean enabled)
 	{
 		if (!IDS.contains(raw))
@@ -35,18 +39,21 @@ final class CoinPouches
 		return true;
 	}
 
+	/** Remember the tick and pouch type for a possible payout from this session's earnings. */
 	void open(int raw, int tick)
 	{
 		opening = earned.containsKey(raw) ? raw : 0;
 		this.tick = tick;
 	}
 
+	/** Discard both unopened earnings and the outstanding opening action. */
 	void reset()
 	{
 		earned.clear();
 		opening = 0;
 	}
 
+	/** Apportion the observed coin gain to eligible pouches consumed within four ticks of opening. */
 	int payout(Map<Integer, Long> before, Map<Integer, Long> after, int now, boolean transfer)
 	{
 		if (earned.isEmpty() || before == null)

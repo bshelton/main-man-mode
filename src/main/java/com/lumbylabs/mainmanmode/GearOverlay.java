@@ -26,11 +26,13 @@ final class GearOverlay extends WidgetItemOverlay
 		showOnEquipment();
 	}
 
+	/** Replace the raw-to-canonical gear lookup used during drawing. */
 	void setGear(Map<Integer, Integer> rawToCanonical)
 	{
 		gear = Map.copyOf(rawToCanonical);
 	}
 
+	/** Choose the marker preference for the widget's interface group. */
 	boolean enabled(int group)
 	{
 		switch (group)
@@ -48,6 +50,7 @@ final class GearOverlay extends WidgetItemOverlay
 		}
 	}
 
+	/** Draw markers only for relevant gear in an active run using the prepared item lookup. */
 	@Override
 	public void renderItemOverlay(Graphics2D graphics, int raw, WidgetItem item)
 	{
@@ -69,6 +72,7 @@ final class GearOverlay extends WidgetItemOverlay
 		}
 	}
 
+	/** Paint the lock indicator and goal border within the item bounds. */
 	static void draw(Graphics2D g, Rectangle bounds, boolean unlocked, boolean goal)
 	{
 		Color previous = g.getColor();

@@ -28,7 +28,7 @@ public class ProgressOverlayTest
 			assertNull(overlay.render(graphics));
 			Rebuild state = new Rebuild(DropSources.load());
 			int id = Gear.STARTING_CATALOG.get(0);
-			state.start(Rebuild.MODE, List.of(), 250);
+			TestFixtures.startRun(state, Rebuild.MODE, List.of(), 250);
 			state.apply(Rebuild.Event.action(GOAL, id, 0, "", ""));
 			overlay.view = snapshot(state);
 			assertNull(overlay.render(graphics));

@@ -33,23 +33,27 @@ final class ContainerTracker
 		overlay.setGear(Map.of());
 	}
 
+	/** Check whether the bank interface is visible before using its contents. */
 	private boolean bankOpen()
 	{
 		return visible(InterfaceID.Bankmain.ITEMS);
 	}
 
+	/** Treat an absent widget and a hidden widget as closed. */
 	private boolean visible(int component)
 	{
 		Widget widget = client.getWidget(component);
 		return widget != null && !widget.isHidden();
 	}
 
+	/** Read the exact item form in the heavy bone sack before a pickup attempt. */
 	int sackCount(int raw)
 	{
 		ItemContainer sack = client.getItemContainer(InventoryID.BONESACK_INV);
 		return sack == null ? 0 : sack.count(raw);
 	}
 
+	/** Seed the inventory and worn snapshots without crediting the player's existing possessions. */
 	void baseline(Possessions possessions, Rebuild state)
 	{
 		possessions.resetInventory();
@@ -62,18 +66,21 @@ final class ContainerTracker
 		}
 	}
 
+	/** Check for an open death or gravestone interface to corroborate a bank payment. */
 	boolean reclaimVisible()
 	{
 		return visible(InterfaceID.DeathOffice.UNIVERSE) || visible(InterfaceID.GravestoneGeneric.UNIVERSE)
 			|| visible(InterfaceID.GravestoneRetrieval.UNIVERSE);
 	}
 
+	/** Identify interfaces where an inventory gain may be a transfer of existing items. */
 	private boolean transferOpen()
 	{
 		return bankOpen() || visible(InterfaceID.GeOffers.UNIVERSE) || visible(InterfaceID.GeCollect.UNIVERSE)
 			|| visible(InterfaceID.Trademain.UNIVERSE) || visible(InterfaceID.Tradeconfirm.UNIVERSE);
 	}
 
+	/** Route sack changes separately and build raw and canonical item counts for supported containers. */
 	boolean update(int containerId, ItemContainer container, Possessions possessions, Rebuild state)
 	{
 		if (container == null)
@@ -132,6 +139,7 @@ final class ContainerTracker
 		return possessions.update(location, counts, rawCounts, client.getTickCount(), transfer, state);
 	}
 
+	/** Ignore placeholders and cache both raw and canonical forms of equipment for the overlay. */
 	private int identify(int raw)
 	{
 		if (items.getItemComposition(raw).getPlaceholderTemplateId() != -1)
@@ -147,6 +155,7 @@ final class ContainerTracker
 		return id;
 	}
 
+	/** Return the worn items that lack permission in this run. */
 	Set<Integer> locked(Rebuild state)
 	{
 		Set<Integer> locked = new HashSet<>(wornGear);

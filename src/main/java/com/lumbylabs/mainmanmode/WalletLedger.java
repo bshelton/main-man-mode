@@ -34,6 +34,7 @@ final class WalletLedger extends JPanel
 	private int offset;
 	private int filter;
 
+	/** Build a scrollable list with page controls that stay visible while scrolling. */
 	WalletLedger()
 	{
 		super(new BorderLayout(0, 4));
@@ -45,6 +46,35 @@ final class WalletLedger extends JPanel
 		add(scroll, BorderLayout.CENTER);
 	}
 
+	/** Identify events that both populate the ledger and trigger a Finances refresh. */
+	static boolean isTransaction(Rebuild.Kind kind)
+	{
+		return kind == PICKUP_VALUE || kind == SUPPLY_COST || kind == START || kind == GE_BUY
+			|| kind == GE_SELL || kind == CREDIT_COINS || kind == ADJUST_GP;
+	}
+
+	/** Apply the selected filter to a wallet event. Savings transfers have their own category. */
+	static boolean showTransaction(Rebuild.Event event, int mode)
+	{
+		if (Rebuild.transfer(event))
+		{
+			return mode == 0 || mode == 5;
+		}
+		switch (mode)
+		{
+			case 0: return true;
+			case 1: return event.kind != START && event.kind != GE_BUY && event.amount > 0;
+			case 2: return event.kind == GE_BUY || event.amount < 0;
+			case 3: return event.kind == ADJUST_GP;
+			case 4: return event.kind == GE_BUY || event.kind == GE_SELL;
+			case 6: return event.kind == PICKUP_VALUE || event.kind == CREDIT_COINS;
+			case 7: return event.kind == SUPPLY_COST && !Rebuild.reclaim(event);
+			case 8: return Rebuild.reclaim(event);
+			default: return false;
+		}
+	}
+
+	/** Read the current run backwards and combine adjacent supply costs and legacy split sales for display. */
 	void showView(View current, int selected)
 	{
 		if (view == null || current == null || filter != selected || view.run != current.run)
@@ -60,8 +90,7 @@ final class WalletLedger extends JPanel
 			{
 				Rebuild.Event event = view.history.get(i);
 				Rebuild.Kind kind = event.kind;
-				if ((kind == PICKUP_VALUE || kind == SUPPLY_COST || kind == START || kind == GE_BUY || kind == GE_SELL || kind == CREDIT_COINS || kind == ADJUST_GP)
-					&& Dashboard.showTransaction(event, filter))
+				if (isTransaction(kind) && showTransaction(event, filter))
 				{
 					// Group rapid ammunition and rune costs without changing the journal.
 					if (kind == SUPPLY_COST && !Rebuild.reclaim(event) && !entries.isEmpty())
@@ -97,6 +126,7 @@ final class WalletLedger extends JPanel
 		render();
 	}
 
+	/** Change the first visible transaction by a whole page and return to the top. */
 	private void move(int direction)
 	{
 		offset += direction * PAGE;
@@ -104,6 +134,7 @@ final class WalletLedger extends JPanel
 		scroll.getVerticalScrollBar().setValue(0);
 	}
 
+	/** Draw one page and request missing sprites without loading them on the Swing thread. */
 	private void render()
 	{
 		rows.removeAll();
@@ -138,7 +169,7 @@ final class WalletLedger extends JPanel
 			JPanel info = new JPanel(new GridLayout(2, 1, 0, 2));
 			info.setOpaque(false);
 			String label = event.kind == START ? "Starting GP" : event.kind == GE_SELL ? "Sold " + view.name(id)
-				: event.kind == PICKUP_VALUE ? view.name(id) + " × " + event.raw
+				: event.kind == PICKUP_VALUE ? JournalText.pickup(view, event)
 				: event.kind == GE_BUY ? "Bought " + view.name(id) : event.kind == CREDIT_COINS ? "Coin pickup" : event.note;
 			JLabel title = RunSetup.label("", 14, Color.WHITE);
 			title.putClientProperty("html.disable", true);
@@ -146,10 +177,10 @@ final class WalletLedger extends JPanel
 			info.add(title);
 			info.add(RunSetup.label(DATE.format(Instant.ofEpochMilli(event.time)), 12, RunSetup.MUTED));
 			row.add(info, BorderLayout.CENTER);
-			long amount = event.kind == GE_BUY ? -event.amount : event.amount;
+			long amount = JournalText.signedAmount(event);
 			Color color = Rebuild.transfer(event) || event.kind == START ? RunSetup.GOLD
 				: amount < 0 ? new Color(255, 145, 126) : RunSetup.MINT;
-			String value = event.kind == PICKUP_VALUE && amount == 0 ? "Unpriced" : String.format("%+,d GP", amount);
+			String value = event.kind == PICKUP_VALUE && amount == 0 ? "Unpriced" : JournalText.gp(event);
 			row.add(RunSetup.label(value, 15, color), BorderLayout.EAST);
 			rows.add(row);
 		}

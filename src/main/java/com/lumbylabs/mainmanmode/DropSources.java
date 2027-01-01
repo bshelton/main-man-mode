@@ -42,7 +42,7 @@ final class DropSources
 			search = name.toLowerCase(Locale.ROOT);
 		}
 
-		// Only the currently selected item needs objects for its individual rolls.
+		/** Parse individual drop rolls on demand so the full table need not stay expanded in memory. */
 		List<Source> sources()
 		{
 			if (rows.length() == 0)
@@ -68,6 +68,7 @@ final class DropSources
 	final Map<Integer, Item> items = new LinkedHashMap<>();
 	String attribution;
 
+	/** Return normalized source names that can be matched against kill-count messages. */
 	Set<String> monsters(int id)
 	{
 		Item item = items.get(id);
@@ -76,6 +77,7 @@ final class DropSources
 			.collect(Collectors.toUnmodifiableSet());
 	}
 
+	/** Read and cache the bundled drop table on a worker thread, checking that rows are grouped by item. */
 	static synchronized DropSources load() throws IOException
 	{
 		if (bundled != null)
@@ -114,6 +116,7 @@ final class DropSources
 		return data;
 	}
 
+	/** Match an exact numeric ID or a case-insensitive substring of the item name. */
 	List<Item> search(String query)
 	{
 		String term = query.trim().toLowerCase(Locale.ROOT);
