@@ -1,4 +1,4 @@
-<img src="docs/main-man-mode.png" alt="Bronze helmet with a gold M" width="96" height="96">
+<img src="docs/main-man-mode.png" alt="Gold M helmet with a green crest" width="96" height="96">
 
 # Main Man Mode
 
@@ -37,7 +37,7 @@ Use the same plugin version on synced devices. Older builds cannot read runs con
 
 ## Start your first run
 
-1. Log in and click the gold lock with the green arrow in RuneLite’s sidebar. Select **Open dashboard → Start run**.
+1. Log in and click the gold M helmet with the green crest in RuneLite’s sidebar. Select **Open dashboard → Start run**.
 2. Enter your starting GP. Use `1m` for one million. Pick gear individually or review a gear scan of your bank, inventory, equipment, Collection Log or Achievement Diaries.
 3. Select **Start run**. Enable RuneLite’s **Loot Tracker**. The **Loot** tab compares estimated drops with matched pickups. Leave unwanted drops behind without reviewing them. Keep **Auto-confirm pickups** enabled for automatic wallet credits.
 

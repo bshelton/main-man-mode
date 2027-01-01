@@ -6,7 +6,7 @@ Switching computers? [Check how to sync an existing run](../README.md#continue-o
 
 ## Getting started
 
-1. Log in, select the gold lock with a green arrow in the RuneLite toolbar and click **Open dashboard**. Enable RuneLite's **Loot Tracker** if you want NPC drop observations.
+1. Log in, select the gold M helmet with a green crest in the RuneLite toolbar and click **Open dashboard**. Enable RuneLite's **Loot Tracker** if you want NPC drop observations.
 2. Click **Start run**. A run is one rebuild attempt with no time limit. Enter your starting GP (default 0). Choose any starting permissions using the steps below. Select **Start run**. If you already have a run, confirm that you want to archive it. Starting another run archives the previous history and starts fresh. Your bank and RuneLite loot history stay intact.
 3. Search **Equipment** or use **Track another item**. Name lookup uses RuneLite's priced item list and shows up to 40 results. Use a numeric item ID for other items. Tracking an item leaves it locked. Use the card to add a goal, select a current grind, or confirm a manual unlock or re-lock with an optional note.
 4. **Loot** shows matched pickups from the run and session estimates for drops and pickups. Leaving items behind requires no action.
