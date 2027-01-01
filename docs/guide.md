@@ -12,7 +12,7 @@ Switching computers? [Check how to sync an existing run](../README.md#continue-o
 4. **Loot** shows matched pickups from the run and session estimates for drops and pickups. Leaving items behind requires no action.
 5. Open **Finances** for the wallet, savings and GE transactions. **History** shows events across all runs, newest first. Search by item, ID, source, date or action. Use **Older** and **Newer** to browse 100 matches per page.
 
-   **Latest Collections** shows the latest run’s last ten confirmed pickups in receipt order, with the newest on the right. Hover over an item for its quantity, source, time and recorded GP. Repeat pickups keep separate slots. Observed loot only appears in the strip after collection. Searching the journal leaves the strip unchanged.
+   **Latest Unlocks** shows up to ten items unlocked during this run, newest on the right. Hover for the source and time. Starting gear and repeat pickups do not fill slots. Re-locking an item removes it from the strip. **Loot** shows observed drops. **History** records confirmed pickups and wallet changes without repeating the drop observations.
 6. Use RuneLite's normal Alt-drag controls to move the overlay. Toggle it in the sidebar or enable compact mode in plugin settings. Close the dashboard independently of the game.
 
 ## Goals and grinds

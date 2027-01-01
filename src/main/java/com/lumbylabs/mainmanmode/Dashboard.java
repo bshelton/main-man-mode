@@ -369,7 +369,7 @@ final class Dashboard extends JPanel
 		for (int i = reset ? view.history.size() : previous.history.size(); i < view.history.size(); i++)
 		{
 			Rebuild.Kind kind = view.history.get(i).kind;
-			journalChanged |= kind != ACTIVE_TICKS && kind != GRIND_LOOT;
+			journalChanged |= kind != ACTIVE_TICKS && kind != GRIND_LOOT && kind != LOOT && kind != PENDING;
 			moneyChanged |= WalletLedger.isTransaction(kind);
 		}
 		stale[0] |= imagesChanged || !view.catalog.equals(previous.catalog) || !view.permissions.equals(previous.permissions)

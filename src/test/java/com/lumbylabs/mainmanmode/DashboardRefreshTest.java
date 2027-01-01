@@ -197,6 +197,7 @@ public class DashboardRefreshTest
 		for (int i = 0; i < 110; i++)
 		{
 			state.observe(Rebuild.Event.action(LOOT, id, 1, "loot" + i, "Boss " + i));
+			state.confirmPickup("loot" + i, 1);
 		}
 		SwingUtilities.invokeAndWait(() ->
 		{
@@ -206,7 +207,7 @@ public class DashboardRefreshTest
 			HistoryPanel history = (HistoryPanel) tabs.getComponentAt(4);
 			assertFalse(labels(history).contains("Boss 109"));
 			tabs.setSelectedIndex(4);
-			assertEquals(100, find(history, JLabel.class).stream().filter(l -> l.getText().startsWith("Loot observed")).count());
+			assertEquals(100, find(history, JLabel.class).stream().filter(l -> l.getText().startsWith("Picked up")).count());
 			find(dashboard, JButton.class).stream().filter(b -> "Older".equals(b.getText())).findFirst().get().doClick(0);
 			assertTrue(labels(history).contains("Old credit"));
 			find((JPanel) tabs.getComponentAt(4), JTextField.class).get(0).setText("old credit");

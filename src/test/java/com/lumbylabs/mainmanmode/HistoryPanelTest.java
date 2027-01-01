@@ -27,39 +27,63 @@ public class HistoryPanelTest
 			images, action -> {}, q -> {}, (s, q, c) -> {}, requests::add);
 	}
 
-	private List<JLabel> collections(HistoryPanel panel)
+	private List<JLabel> unlocks(HistoryPanel panel)
 	{
 		return find(panel, JLabel.class).stream().filter(l -> l.getToolTipText() != null)
 			.collect(Collectors.toList());
 	}
 
 	@Test
-	public void latestTenUseReceiptOrderAcrossTiesAndRepeatStacks() throws Exception
+	public void latestTenFollowGrantOrderEvenForTiedTimesAndRelocks() throws Exception
 	{
 		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
-		for (int n = 1; n <= 12; n++)
+		List<Integer> items = new ArrayList<>(Gear.STARTING_CATALOG);
+		java.util.Collections.reverse(items);
+		for (int id : items)
 		{
-			String reference = "stack" + n;
-			state.observe(Rebuild.Event.action(LOOT, RUNE_FULL_HELM, n, reference, "Chest"));
-			state.apply(new Rebuild.Event(1000, PICKUP_VALUE, RUNE_FULL_HELM, n, 100L * n, reference, "Chest"));
+			state.apply(new Rebuild.Event(1000, MANUAL_UNLOCK, id, id, 0, "", "Gear " + id));
 		}
+		state.apply(Rebuild.Event.action(REVOKE, items.get(5), 0, "", "Re-locked"));
+		items.remove(5);
 		state.observe(Rebuild.Event.action(LOOT, COINS, 20, "unclaimed", "Other"));
 		SwingUtilities.invokeAndWait(() ->
 		{
 			HistoryPanel panel = new HistoryPanel();
 			panel.showView(snapshot(Map.of()));
-			List<JLabel> slots = collections(panel);
+			List<JLabel> slots = unlocks(panel);
 			assertEquals(10, slots.size());
 			for (int i = 0; i < slots.size(); i++)
 			{
-				assertTrue(slots.get(i).getToolTipText().contains("Rune full helm × " + (i + 3) + " (#"));
+				assertTrue(slots.get(i).getToolTipText().contains("Gear " + items.get(items.size() - 10 + i)));
 			}
-			assertEquals(List.of(List.of(RUNE_FULL_HELM, COINS)), requests);
+			assertFalse(find(panel, JLabel.class).stream().anyMatch(l -> l.getText().contains("Other")));
 			find(panel, JTextField.class).get(0).setText("unmatched");
-			assertEquals(10, collections(panel).size());
+			assertEquals(10, unlocks(panel).size());
 			TestFixtures.startRun(state, Rebuild.MODE, List.of(RUNE_FULL_HELM), 0);
 			panel.showView(snapshot(Map.of()));
-			assertTrue(collections(panel).isEmpty());
+			assertTrue(unlocks(panel).isEmpty());
+		});
+	}
+
+	@Test
+	public void repeatedPickupsAndOrdinaryLootDoNotCreateOrReorderUnlocks() throws Exception
+	{
+		TestFixtures.startRun(state, Rebuild.MODE, List.of(), 0);
+		for (int id : List.of(RUNE_FULL_HELM, RUNE_PLATEBODY, RUNE_FULL_HELM, COINS))
+		{
+			Rebuild.Event drop = Rebuild.Event.action(LOOT, id, 1, "loot" + state.history.size(), "Chest");
+			state.observe(drop);
+			state.collect(drop, 1, 10);
+		}
+		SwingUtilities.invokeAndWait(() ->
+		{
+			HistoryPanel panel = new HistoryPanel();
+			panel.showView(snapshot(Map.of()));
+			List<JLabel> slots = unlocks(panel);
+			assertEquals(2, slots.size());
+			assertTrue(slots.get(0).getToolTipText().contains("Rune full helm"));
+			assertTrue(slots.get(1).getToolTipText().contains("#" + RUNE_PLATEBODY));
+			assertEquals(2, find(panel, JLabel.class).stream().filter(l -> "Rune full helm × 1".equals(l.getText())).count());
 		});
 	}
 
@@ -78,7 +102,7 @@ public class HistoryPanelTest
 			AsyncBufferedImage helm = new AsyncBufferedImage(null, 36, 32, BufferedImage.TYPE_INT_ARGB);
 			AsyncBufferedImage coins = new AsyncBufferedImage(null, 36, 32, BufferedImage.TYPE_INT_ARGB);
 			panel.showView(snapshot(Map.of(RUNE_FULL_HELM, helm, COINS, coins)));
-			assertSame(helm, ((ImageIcon) collections(panel).get(0).getIcon()).getImage());
+			assertSame(helm, ((ImageIcon) unlocks(panel).get(0).getIcon()).getImage());
 			List<JLabel> labels = find(panel, JLabel.class);
 			assertTrue(labels.stream().anyMatch(l -> "+3,000 GP".equals(l.getText())));
 			assertTrue(labels.stream().anyMatch(l -> "-200 GP".equals(l.getText())));

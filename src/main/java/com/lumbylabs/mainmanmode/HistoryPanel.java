@@ -26,7 +26,7 @@ import static com.lumbylabs.mainmanmode.RunSetup.MUTED;
 import static com.lumbylabs.mainmanmode.RunSetup.SURFACE;
 import static com.lumbylabs.mainmanmode.RunSetup.label;
 
-/** Searchable journal with a separate strip of confirmed pickups from the latest run. */
+/** Searchable journal with a separate strip of unlocks from the active run. */
 final class HistoryPanel extends JPanel
 {
 	private static final int PAGE_SIZE = 100;
@@ -49,10 +49,10 @@ final class HistoryPanel extends JPanel
 		JPanel top = new JPanel(new BorderLayout(0, 6));
 		top.setBackground(BASE);
 		top.setBorder(BorderFactory.createEmptyBorder(6, 0, 0, 0));
-		JLabel heading = label("Latest Collections", 16, GOLD);
+		JLabel heading = label("Latest Unlocks", 16, GOLD);
 		heading.setHorizontalAlignment(JLabel.CENTER);
 		top.add(heading, BorderLayout.NORTH);
-		latest.setToolTipText("Last ten confirmed pickups in this run, oldest to newest");
+		latest.setToolTipText("Last ten active unlocks in this run, oldest to newest");
 		latest.setPreferredSize(new Dimension(0, 52));
 		latest.setBackground(BASE);
 		top.add(latest, BorderLayout.CENTER);
@@ -81,6 +81,8 @@ final class HistoryPanel extends JPanel
 
 	void showView(View next)
 	{
+		boolean updateUnlocks = next != null && (view == null || view.images.size() != next.images.size()
+			|| view.run != next.run || !view.permissions.equals(next.permissions));
 		view = next;
 		if (next == null)
 		{
@@ -91,19 +93,19 @@ final class HistoryPanel extends JPanel
 			scroll.getVerticalScrollBar().setValue(0);
 			return;
 		}
-		render(true);
+		render(updateUnlocks);
 	}
 
-	private void render(boolean updateCollections)
+	private void render(boolean updateUnlocks)
 	{
 		if (view == null)
 		{
 			return;
 		}
 		Set<Integer> missing = new LinkedHashSet<>();
-		if (updateCollections)
+		if (updateUnlocks)
 		{
-			showCollections(missing);
+			showUnlocks(missing);
 		}
 		rows.removeAll();
 		String term = search.getText().trim().toLowerCase(Locale.ROOT);
@@ -113,7 +115,7 @@ final class HistoryPanel extends JPanel
 		for (int i = view.history.size() - 1; i >= 0; i--)
 		{
 			Rebuild.Event e = view.history.get(i);
-			if (e.kind == ACTIVE_TICKS || e.kind == GRIND_LOOT || (e.kind == GE_BASELINE && e.id == 0))
+			if (e.kind == LOOT || e.kind == PENDING || e.kind == ACTIVE_TICKS || e.kind == GRIND_LOOT || (e.kind == GE_BASELINE && e.id == 0))
 			{
 				continue;
 			}
@@ -154,33 +156,37 @@ final class HistoryPanel extends JPanel
 		}
 	}
 
-	private void showCollections(Set<Integer> missing)
+	private void showUnlocks(Set<Integer> missing)
 	{
-		// Journal order breaks ties for stacks received together, even with identical timestamps.
-		Deque<Rebuild.Event> pickups = new ArrayDeque<>();
-		for (int i = view.history.size() - 1; i >= 0 && pickups.size() < SLOTS; i--)
+		// Use the actual grant, not a matching item ID. Later pickups and partial fills
+		// must not move an unlock, and a re-lock removes the original grant.
+		Deque<Rebuild.Event> unlocks = new ArrayDeque<>();
+		for (int i = view.history.size() - 1; i >= 0 && unlocks.size() < SLOTS; i--)
 		{
 			Rebuild.Event e = view.history.get(i);
 			if (e.kind == START)
 			{
 				break;
 			}
-			if (e.kind == PICKUP_VALUE || e.kind == PICKUP || e.kind == CONFIRM_DROP)
+			if (e.id > 0 && view.permissions.get(Gear.inventoryId(e.id)) == e
+				&& e.kind != REVOKE && e.kind != STARTER && e.kind != BANK_IMPORT
+				&& e.kind != COLLECTION_LOG_IMPORT
+				&& !(e.kind == DIARY_REWARD && StartingItems.Source.DIARY.name().equals(e.reference)))
 			{
-				pickups.addFirst(e);
+				unlocks.addFirst(e);
 			}
 		}
 		latest.removeAll();
-		if (pickups.isEmpty())
+		if (unlocks.isEmpty())
 		{
-			JLabel empty = label("Confirmed pickups from this run will appear here.", 13, MUTED);
+			JLabel empty = label("New item unlocks will appear here.", 13, MUTED);
 			empty.setHorizontalAlignment(JLabel.CENTER);
 			latest.add(empty);
 			return;
 		}
-		for (Rebuild.Event e : pickups)
+		for (Rebuild.Event e : unlocks)
 		{
-			JLabel slot = sprite(e.id, missing);
+			JLabel slot = sprite(Gear.inventoryId(e.id), missing);
 			slot.setOpaque(true);
 			slot.setBackground(SURFACE);
 			slot.setToolTipText(new Entry(view, e, view.runCount).summary());
@@ -263,6 +269,11 @@ final class HistoryPanel extends JPanel
 			this.run = run;
 			time = JournalText.date(e);
 			String action = action(e);
+			if ((e.kind == PICKUP || e.kind == PICKUP_VALUE || e.kind == GE_BUY)
+				&& view.permissions.get(Gear.inventoryId(e.id)) == e)
+			{
+				action = e.kind == GE_BUY ? "Unlocked on GE" : "Unlocked";
+			}
 			String item = e.id == 0 ? "" : view.name(e.id);
 			String amount = "";
 			int icon = e.id;
@@ -272,9 +283,7 @@ final class HistoryPanel extends JPanel
 					item = JournalText.pickup(view, e);
 					amount = JournalText.gp(e);
 					break;
-				case LOOT:
 				case PICKUP:
-				case PENDING:
 				case REMOVE_LOOT:
 					if (e.amount > 0)
 					{
@@ -338,7 +347,6 @@ final class HistoryPanel extends JPanel
 			{
 				case START: return "Run started";
 				case CLEAR: return "Run cleared";
-				case LOOT: return "Loot observed";
 				case PICKUP_VALUE:
 				case PICKUP: return "Picked up";
 				case ADJUST_GP: return "Wallet adjustment";
