@@ -1,3 +1,5 @@
+<img src="docs/main-man-mode.png" alt="Bronze helmet with a gold M" width="96" height="96">
+
 # Main Man Mode
 
 Choose starting gear and GP on your existing account. Earn upgrades from drops or use your loot profits to unlock gear on the Grand Exchange. Your bank stays intact.
